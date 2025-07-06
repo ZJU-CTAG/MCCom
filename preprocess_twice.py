@@ -17,7 +17,6 @@ import tokenize
 # Global variables for multiprocessing
 global_generated_completion = None
 global_args = None
-global_encoder = None
 global_parser = None
 
 
@@ -37,38 +36,11 @@ def split_into_smaller_blocks(code_block:CodeBlock, windows_length, step) -> Lis
         
     return smaller_blocks
 
-def split_into_stmt(code:str):
-    stack = []
-    statements = []
-    line_count = 0
-    tokens = tokenize.generate_tokens(io.StringIO(code).readline)
-    raw_lines = code.splitlines(keepends=True)
-    
-    try:
-        for token_type, string, start, _, _ in tokens:
-            if token_type == tokenize.OP:
-                if string == '{' or string == '[' or string == '(':
-                    stack.append(string)
-                elif string == '}' or string == ']' or string == ')':
-                    stack.pop()
-                        
-            if token_type == tokenize.NL and len(stack) == 0:
-                statements.append(raw_lines[start[0] - 1])
-                line_count = start[0]
-            
-            elif token_type == tokenize.NEWLINE:
-                statements.append("".join([raw_lines[i - 1] for i in range(line_count+1, start[0]+1)]))
-                line_count = start[0]
-    except:
-        return []
-    return statements
-
 def init_pool(args):
     """Initialize global variables for each pool worker"""
-    global global_generated_completion, global_args, global_encoder, global_parser
+    global global_generated_completion, global_args, global_parser
     global_args = args
     global_generated_completion = {}
-    global_encoder = tiktoken.get_encoding("cl100k_base")
     with open(args.generated_file, 'r') as f:
         for line in f:
             js = json.loads(line)
@@ -108,46 +80,22 @@ def process_item(item):
                             global_args.relevant_code_num)
     sorted_indices = np.argsort(scores)[::-1][:global_args.relevant_code_num]
     retrieved_codeblocks = [code_blocks[idx] for idx in sorted_indices]
-    retrieved_codeblocks_scores = [scores[idx] for idx in sorted_indices]
     
     completion = global_generated_completion[task_id]
     _, correct = process_example_inline("python", global_parser, completion, groundtruth, left_context)
     
-    statement_blocks = []
-    for file in cross_files:
-        statement_blocks.extend([CodeBlock(file.file_path, stmt) for stmt in split_into_stmt(file.code_content)])
-    completion_stmt_scores = bm25_retrieve(completion, 
-                            [sb.code_content for sb in statement_blocks if sb.code_content.strip()],
-                            global_args.relevant_code_num)
-    completion_stmt_sorted_indices = np.argsort(completion_stmt_scores)[::-1][:global_args.relevant_code_num]
-    completion_retrieved_stmts = [statement_blocks[idx] for idx in completion_stmt_sorted_indices]
-    
-    completion_codeblock_scores = bm25_retrieve(
-        completion, [cb.code_content for cb in code_blocks], global_args.relevant_code_num
-    )
-    completion_codeblock_sorted_indices = np.argsort(completion_codeblock_scores)[::-1][:global_args.relevant_code_num]
-    completion_retrieved_codeblocks = [code_blocks[idx] for idx in completion_codeblock_sorted_indices]
-    
     if left_context.endswith("\n") or left_context.strip() == "":
-        full_line_relevant_stmts = None
-        full_line_relevant_codes = None
+        full_line_query = completion
     else:
         full_line_query = left_context.splitlines()[-1] + completion
-        full_line_stmt_scores = bm25_retrieve(
-            full_line_query,
-            [sb.code_content for sb in statement_blocks if sb.code_content.strip()],
-            global_args.relevant_code_num
-        )
-        full_line_stmt_sorted_indices = np.argsort(full_line_stmt_scores)[::-1][:global_args.relevant_code_num]
-        full_line_relevant_stmts = [statement_blocks[idx] for idx in full_line_stmt_sorted_indices]
-        
-        full_line_codeblock_scores = bm25_retrieve(
-            full_line_query,
-            [cb.code_content for cb in code_blocks],
-            global_args.relevant_code_num
-        )
-        full_line_codeblock_sorted_indices = np.argsort(full_line_codeblock_scores)[::-1][:global_args.relevant_code_num]
-        full_line_relevant_codes = [code_blocks[idx] for idx in full_line_codeblock_sorted_indices]
+    
+    full_line_codeblock_scores = bm25_retrieve(
+        full_line_query,
+        [cb.code_content for cb in code_blocks],
+        global_args.relevant_code_num
+    )
+    full_line_codeblock_sorted_indices = np.argsort(full_line_codeblock_scores)[::-1][:global_args.relevant_code_num]
+    full_line_relevant_codes = [code_blocks[idx] for idx in full_line_codeblock_sorted_indices]
     
     if global_args.only_prefix:
         right_context = ""
@@ -162,14 +110,9 @@ def process_item(item):
         suffix=right_context, 
         middle=groundtruth, 
         relevant_codes=retrieved_codeblocks, 
-        relevant_code_scores=retrieved_codeblocks_scores,
         small_pred=completion,
         correct=correct,
-        small_relevant_stmts=completion_retrieved_stmts,
-        small_relevant_codes=completion_retrieved_codeblocks,
-        full_line_relevant_stmts = full_line_relevant_stmts,
-        full_line_relevant_codes = full_line_relevant_codes,
-        small_relevant_local_stmts = None
+        small_relevant_codes=full_line_relevant_codes,
     )
 
 def main():
@@ -179,7 +122,6 @@ def main():
     parser.add_argument("--dataset_name", type=str, required=True)
     parser.add_argument("--workers", type=int, default=4)
     parser.add_argument("--generated_file", type=str, required=True)
-    parser.add_argument("--func_level", action="store_true")
     parser.add_argument("--only_prefix", action="store_true")
     parser.add_argument("--step", type=int, default=7)
     parser.add_argument("--output_dir", type=str, required=True)
@@ -190,8 +132,6 @@ def main():
         assert "only_prefix" not in args.generated_file
         assert "only-prefix" not in args.dataset_path
         assert "only_prefix" not in args.dataset_path
-    
-    assert not args.func_level
     
     # Load dataset
     dataset_paths = args.dataset_path.split(",") if "," in args.dataset_path else [args.dataset_path]
@@ -211,23 +151,18 @@ def main():
     # Prepare items for multiprocessing
     items = dataset[["task_id", "path", "left_context", "right_context", 
                    "crossfile_context", "groundtruth"]].values.tolist()
-
-    func = process_item
     
     # Create process pool
     with Pool(processes=args.workers,
              initializer=init_pool,
              initargs=(args, )) as pool:
         
-        results = list(tqdm(pool.imap(func, items, chunksize=10),
+        results = list(tqdm(pool.imap(process_item, items, chunksize=10),
                       total=len(items),
                       desc=f"Processing {args.dataset_name}"))
     
     # Filter failed items and save
-    if args.func_level:
-        processed_dataset = [e for examples in results for e in examples]
-    else:
-        processed_dataset = [r for r in results if r is not None]
+    processed_dataset = [r for r in results if r is not None]
     
     output_dir = args.output_dir
     

@@ -1,2 +1,6 @@
-output/
+outputs/
 preprocessed/
+preprocessed_retrieval_twice/
+test/
+__pycache__/
+*.lprof

@@ -1,13 +1,13 @@
-from utils.util import (bm25_retrieve,
-                        CodeBlock, Example)
-from tqdm import tqdm
 import argparse
 import pandas as pd
 import numpy as np
 import pickle
 import os
-import json
+from utils.util import (bm25_retrieve,
+                        CodeBlock, Example)
+from tqdm import tqdm
 from multiprocessing import Pool
+from line_profiler import profile
 
 # Global variables for multiprocessing
 global_args = None
@@ -33,6 +33,7 @@ def init_pool(args):
     global global_args
     global_args = args
 
+@profile
 def process_item(item):
     """Process single item with global variables"""
     try:

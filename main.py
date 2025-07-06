@@ -118,21 +118,7 @@ def format_example(args, tokenizer, example:Example):
 
     cross_file_budget = int(0.75 * args.max_input_length)
 
-    if args.stmts:
-        if args.full:
-            small_relevant = example.full_line_relevant_stmts
-            if small_relevant==None:
-                small_relevant = example.small_relevant_stmts
-        else:
-            small_relevant = example.small_relevant_stmts
-        
-    else:
-        if args.full:
-            small_relevant = example.full_line_relevant_codes
-            if small_relevant == None:
-                small_relevant = example.small_relevant_codes
-        else:
-            small_relevant = example.small_relevant_codes
+    small_relevant = example.small_relevant_codes
 
     large_input, small_input = relevant_contexts(small_relevant[:args.relevant_code_num], example.relevant_codes[:args.relevant_code_num], \
         tokenizer, cross_file_budget, small_repo_percent=args.repo_percent)
@@ -177,10 +163,8 @@ def main():
     parser.add_argument("--device", type=str, default="cuda" if torch.cuda.is_available() else "cpu", help="Device to use (cuda or cpu).")
     parser.add_argument("--max_input_length", type=int, default=2048, help="Maximum generation length.")
     parser.add_argument("--max_new_tokens", type=int, default=64)
-    parser.add_argument("--stmts",action="store_true")
     parser.add_argument("--repo_percent",type=float,required=True)
     parser.add_argument("--trigger", action="store_true", help="larger model use trigger")
-    parser.add_argument("--full", action="store_true", help="use full line to retrive for small models' output")
     parser.add_argument("--one_model", action="store_true")
     parser.add_argument("--twice", action="store_true")
     parser.add_argument("--without_sp", action="store_true")
@@ -190,7 +174,7 @@ def main():
     
 
     args = parser.parse_args()
-    print(args.stmts)
+
     logging.basicConfig(level=logging.INFO)
     logger.info(f"Using device: {args.device}")
     
@@ -280,7 +264,7 @@ def main():
         logger.info("Evaluating on {} dataset".format(key))
         save_path = f"{args.output_dir}/result/{key}/prediction.jsonl"
         if not os.path.exists(save_path):
-            for example in tqdm(examples[67:]):
+            for example in tqdm(examples):
                 if args.trigger and (not example.trigger_point_idx or example.trigger_point_idx + 1 == len(example.middle)):
                     results.append({
                         "id": example.task_id,
@@ -289,7 +273,6 @@ def main():
                         "generated": "",
                         "ground_truth":example.middle,
                         "time": 0,
-                        "early_stop_time": None,
                         "small_output":example.small_pred,
                         "mismatch": None
                     }) 
@@ -302,7 +285,7 @@ def main():
                         draft = get_draft_from_codeblock(example.relevant_codes, target_line)
                     if not draft:
                         draft = ""
-                    generated_code, mismatch, early_stop_time = decoder.generate(
+                    generated_code, mismatch = decoder.generate(
                         prefix=example.prefix_str,
                         suffix=example.suffix_str,
                         relevant_str=example.relevant_str,
@@ -321,9 +304,8 @@ def main():
                         prompt=example.prefix
                     )
                     mismatch = None
-                    early_stop_time = None
                 else:
-                    generated_code, mismatch, early_stop_time = decoder.generate(
+                    generated_code, mismatch = decoder.generate(
                         prefix=example.prefix_str,
                         suffix=example.suffix_str,
                         relevant_str=example.relevant_str,
@@ -347,7 +329,6 @@ def main():
                     "generated": generated_code,
                     "ground_truth":example.middle,
                     "time": sample_end_time - sample_start_time,
-                    "early_stop_time": sample_end_time - early_stop_time if early_stop_time else None,
                     "small_output":example.small_pred,
                     "mismatch": mismatch
                 }) 
@@ -369,8 +350,7 @@ def main():
                 for result in tqdm(results,desc='Saving'):
                     f.write(json.dumps({"task_id": result["id"], "pred": result["generated"], "time":result['time'], \
                         'small_output':result['small_output'], 'ground_truth':result['ground_truth'], \
-                        'prefix':result['prefix'], 'suffix':result['suffix'], "mismatch":result["mismatch"], \
-                        "early_stop_time":result["early_stop_time"]}) + "\n")
+                        'prefix':result['prefix'], 'suffix':result['suffix'], "mismatch":result["mismatch"]}) + "\n")
         results = compute_metric_stmt(f"{args.output_dir}/result/{key}", args)
 
         time_stats[key].update(results)

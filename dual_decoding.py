@@ -175,7 +175,6 @@ class SPDecoding:
                     max_new_tokens = self.max_new_tokens
                     flag = "Not_veri"
                     mismatch = None
-                    early_stop_time = None
                 else:
                     outputs = self.model(large_input_ids, use_cache=True)
                     logits = outputs.logits
@@ -186,7 +185,6 @@ class SPDecoding:
                     pred_tokens = torch.argmax(logits[0, small_output_index-1:small_end_index], dim=-1)
                     
                     mismatch = (pred_tokens[:-1] != small_output_tokens).nonzero(as_tuple=True)
-                    early_stop_time = time.time()
                     if mismatch[0].numel() > 0:
                         mismatch_pos = mismatch[0][0].item()
                         large_input_ids = pred_tokens[mismatch_pos:mismatch_pos+1].unsqueeze(0)
@@ -209,7 +207,6 @@ class SPDecoding:
                 mismatch_pos = "NotValidate"
                 max_new_tokens = self.max_new_tokens
                 mismatch = None
-                early_stop_time = None
             else:
                 raise Exception
             
@@ -224,15 +221,15 @@ class SPDecoding:
                 
                 # end the generation when eos is generated
                 if large_input_ids.item() == self.tokenizer.eos_token_id:
-                    return valid_small_output, mismatch, early_stop_time
+                    return valid_small_output, mismatch
                 
                 # skip the generation if the verified tokens already meet the stopping criteria
                 if valid_small_output.endswith("\n"):
                     if self.task == "repoeval_line" or self.task == "repoeval_line_prefix":
-                        return valid_small_output, mismatch, early_stop_time
+                        return valid_small_output, mismatch
                     else:
                         if is_parse_valid(self.parser, prompt):
-                            return valid_small_output, mismatch, early_stop_time
+                            return valid_small_output, mismatch
                 
                 if stopping_criteria(large_input_ids, None):
                     # If the token with inconsistent meets the conditions, skip the generation too
@@ -265,4 +262,4 @@ class SPDecoding:
                 new_text = self.tokenizer.decode(new_tokens, skip_special_tokens=True)
                 final_output = new_text
 
-        return final_output, mismatch, early_stop_time
+        return final_output, mismatch

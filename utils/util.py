@@ -1,10 +1,6 @@
-import pandas as pd
-import tokenize
-import io
-import re
-import os
 import rank_bm25
 import pickle
+from line_profiler import profile
 from nltk.tokenize import word_tokenize
 from typing import Tuple, List, Dict
 from transformers import PreTrainedTokenizer
@@ -20,23 +16,10 @@ class InputFeatures(object):
         self.attention_mask = attention_mask
         self.target_ids = target_ids
 
-def find_min_end(s: str, lst: List[str]):
-    min_end = None
-    tokens = re.findall(r'[^\w\s]+|\w+', s)
-    for sub in lst:
-        if sub in tokens:
-            start = s.find(sub)
-            end = start + len(sub) - 1
-            if (min_end is None) or (end < min_end):
-                min_end = end
-    return min_end if min_end is not None else None
-
 class Example:
     def __init__(self, task_id:str, prefix:str, suffix:str, middle:str, \
                 relevant_codes:List["CodeBlock"], small_pred:str=None, correct:bool=None, \
-                full_line_relevant_stmts:List["CodeBlock"]=[], full_line_relevant_codes:List["CodeBlock"]=[],
-                small_relevant_stmts:List["CodeBlock"]=[], small_relevant_codes:List["CodeBlock"]=[], \
-                small_relevant_local_stmts:List["CodeBlock"]=[]) -> None:
+                small_relevant_codes:List["CodeBlock"]=[]) -> None:
         self.task_id = task_id
         self.prefix = prefix
         self.suffix = suffix
@@ -44,11 +27,7 @@ class Example:
         self.relevant_codes = relevant_codes
         self.small_pred = small_pred
         self.correct = correct
-        self.small_relevant_stmts = small_relevant_stmts
         self.small_relevant_codes = small_relevant_codes
-        self.full_line_relevant_stmts = full_line_relevant_stmts
-        self.full_line_relevant_codes = full_line_relevant_codes
-        self.small_relevant_local_stmts = small_relevant_local_stmts
 
 class CodeBlock(object):
     def __init__(self, file_path:str, code_content:str):
@@ -92,11 +71,13 @@ def load_dataset_from_path(path:str) -> List[Example]:
 def split_sentence(code:str) -> List[str]:
     return word_tokenize(code)
 
-def bm25_retrieve(query_str:str, candidate_str:List[str], k:int):
+@profile
+def bm25_retrieve(query_str:str, candidate_str:List[str], k:int, bm25_model:rank_bm25.BM25Okapi=None):
     if k == 0 or len(candidate_str) == 0:
         return []
-    tokenized_corpus = [split_sentence(doc) for doc in candidate_str]
-    bm25_model = rank_bm25.BM25Okapi(tokenized_corpus)
+    if bm25_model is None:
+        tokenized_corpus = [split_sentence(doc) for doc in candidate_str]
+        bm25_model = rank_bm25.BM25Okapi(tokenized_corpus)
     query = split_sentence(query_str)
     doc_scores = bm25_model.get_scores(query)
     return doc_scores

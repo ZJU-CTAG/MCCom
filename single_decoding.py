@@ -104,8 +104,6 @@ class SingleModelDecoding:
             self.token_mapping["prefix"] = "<PREFIX>"
             self.token_mapping["middle"] = "<MIDDLE>"
             self.token_mapping["suffix"] = "<SUFFIX>"
-            self.tokenizer.eos_token_id = 2
-            self.tokenizer.eos_token = "<EOS>"
         elif "llama" == model_type:
             self.token_mapping["prefix"] = "▁<PRE>"
             self.token_mapping["middle"] = "▁<MID>"
