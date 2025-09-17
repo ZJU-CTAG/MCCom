@@ -1,7 +1,6 @@
-from utils.util import bm25_retrieve, Example, CodeBlock
+from utils.util import bm25_retrieve, split_into_smaller_blocks, Example, CodeBlock
 from utils.eval_util import process_example_inline
 from tqdm import tqdm
-from typing import List
 from multiprocessing import Pool
 from tree_sitter import Language, Parser
 import tree_sitter_python as tspython
@@ -18,59 +17,91 @@ import tokenize
 global_generated_completion = None
 global_args = None
 global_parser = None
+global_skip_task_id = None
+global_confience = None
 
-
-def split_into_smaller_blocks(code_block:CodeBlock, windows_length, step) -> List[CodeBlock]:
-    """
-    Split large blocks of code into smaller ones, each containing no more than 12 non-empty lines.
-    """
-    smaller_blocks = []
-
-    lines = [line for line in code_block.code_content.split('\n') if line.strip() != '']
-    for i in range(0, min(len(lines),5000), step):
-        start_line_offset = i
-        end_line_offset = min(i + windows_length, len(lines))
-        block_content = '\n'.join(lines[start_line_offset:end_line_offset])
-        smaller_blocks.append(CodeBlock(code_block.file_path, 
-                                        block_content))
-        
-    return smaller_blocks
+def split_into_stmt(code:str):
+    stack = []
+    statements = []
+    line_count = 0
+    tokens = tokenize.generate_tokens(io.StringIO(code).readline)
+    raw_lines = code.splitlines(keepends=True)
+    
+    try:
+        for token_type, string, start, _, _ in tokens:
+            if token_type == tokenize.OP:
+                if string == '{' or string == '[' or string == '(':
+                    stack.append(string)
+                elif string == '}' or string == ']' or string == ')':
+                    stack.pop()
+                        
+            if token_type == tokenize.NL and len(stack) == 0:
+                statements.append(raw_lines[start[0] - 1])
+                line_count = start[0]
+            
+            elif token_type == tokenize.NEWLINE:
+                statements.append("".join([raw_lines[i - 1] for i in range(line_count+1, start[0]+1)]))
+                line_count = start[0]
+    except:
+        return []
+    return statements
 
 def init_pool(args):
     """Initialize global variables for each pool worker"""
-    global global_generated_completion, global_args, global_parser
+    global global_generated_completion, global_args, global_parser, global_skip_task_id, global_confience
     global_args = args
     global_generated_completion = {}
     with open(args.generated_file, 'r') as f:
         for line in f:
             js = json.loads(line)
             global_generated_completion[js["task_id"]] = js["pred"]
+    skip_task_id_path = os.path.join(
+        os.path.dirname(args.generated_file),
+        "skip_task_id.jsonl"
+    )
+    confidence_path = os.path.join(
+        os.path.dirname(args.generated_file),
+        "confidence.jsonl"
+    )
+    if os.path.exists(skip_task_id_path):
+        with open(skip_task_id_path, 'r') as f:
+            global_skip_task_id = json.load(f)
+        print(f"load skip_task_id from {confidence_path}")
+    if os.path.exists(confidence_path):
+        with open(confidence_path, 'r') as f:
+            global_confience = json.load(f)
+        print(f"load confidence from {confidence_path}")
     PY_LANGUAGE = Language(tspython.language())
     global_parser = Parser(PY_LANGUAGE)
 
 def process_item(item):
     """Process single item with global variables"""
     task_id, path, left_context, right_context, crossfile_context, groundtruth = item
-    left_context:str
+    
+    if global_args.only_prefix:
+        right_context = ""
+        
+    if global_args.dataset_name == "repoeval_line" or global_args.dataset_name == "repoeval_api" or \
+            global_args.dataset_name == "repoeval_line_only_prefix" or global_args.dataset_name == "repoeval_api_only_prefix":
+        left_context = left_context + "\n"
+    
     # Process crossfile context
-    cross_files = crossfile_context if len(crossfile_context) > 0 else [
-        {'path': "", "text": "Don't need cross file context for completion"}]
+    cross_files = crossfile_context if len(crossfile_context) > 0 else []
     cross_files = [CodeBlock(x["path"], x["text"]) for x in cross_files]
     
     code_blocks = []
     for file in cross_files:
-        code_blocks.extend(split_into_smaller_blocks(file, 15, global_args.step))
+        code_blocks.extend(split_into_smaller_blocks(file, 15))
     
     # Process context windows
+    prefix_line_clean = [line for line in left_context.split('\n') if line.strip()]
+    suffix_line_clean = [line for line in right_context.split('\n') if line.strip()]
     if global_args.only_prefix:
-        prefix_line_clean = [line for line in left_context.split('\n') if line.strip()]
         prefix_part = prefix_line_clean[-15:] if len(prefix_line_clean) >= 15 else prefix_line_clean
         suffix_part = []
     else:
-        prefix_line_clean = [line for line in left_context.split('\n') if line.strip()]
         prefix_part = prefix_line_clean[-8:] if len(prefix_line_clean) >= 8 else prefix_line_clean
         remaining = 15 - len(prefix_part)
-        suffix_line_clean = [line for line in right_context.split('\n') if line.strip()]
         suffix_part = suffix_line_clean[:remaining]
     query_str = "\n".join(prefix_part + suffix_part)
     
@@ -84,35 +115,51 @@ def process_item(item):
     completion = global_generated_completion[task_id]
     _, correct = process_example_inline("python", global_parser, completion, groundtruth, left_context)
     
-    if left_context.endswith("\n") or left_context.strip() == "":
+    repocoder_query = "\n".join(prefix_part + [completion] + suffix_part)
+    repocoder_scores = bm25_retrieve(repocoder_query, [cb.code_content for cb in code_blocks], global_args.relevant_code_num)
+    repocoder_sorted_indices = np.argsort(repocoder_scores)[::-1][:global_args.relevant_code_num]
+    repocoder_retrieved_codeblocks = [code_blocks[idx] for idx in repocoder_sorted_indices]
+    
+    # Perform retrieval based on the line to be completed by the small model plus the content output by the small model
+    if left_context.endswith("\n"):
         full_line_query = completion
     else:
         full_line_query = left_context.splitlines()[-1] + completion
-    
-    full_line_codeblock_scores = bm25_retrieve(
-        full_line_query,
-        [cb.code_content for cb in code_blocks],
-        global_args.relevant_code_num
-    )
-    full_line_codeblock_sorted_indices = np.argsort(full_line_codeblock_scores)[::-1][:global_args.relevant_code_num]
-    full_line_relevant_codes = [code_blocks[idx] for idx in full_line_codeblock_sorted_indices]
-    
-    if global_args.only_prefix:
-        right_context = ""
         
-    if global_args.dataset_name == "repoeval_line" or global_args.dataset_name == "repoeval_api" or \
-            global_args.dataset_name == "repoeval_line_only_prefix" or global_args.dataset_name == "repoeval_api_only_prefix":
-        left_context = left_context + "\n"
+    if completion.strip():
+        full_line_codeblock_scores = bm25_retrieve(
+            full_line_query,
+            [cb.code_content for cb in code_blocks],
+            global_args.relevant_code_num
+        )
+        full_line_codeblock_sorted_indices = np.argsort(full_line_codeblock_scores)[::-1][:global_args.relevant_code_num]
+        full_line_relevant_codes = [code_blocks[idx] for idx in full_line_codeblock_sorted_indices]
+    else:
+        full_line_relevant_codes = retrieved_codeblocks
+    
+    if global_skip_task_id is None:
+        resort_relevant_codes = []
+    elif completion == "" or task_id in global_skip_task_id:
+        resort_relevant_codes = retrieved_codeblocks
+    else:
+        full_line_codeblock_scores_sum = sum(full_line_codeblock_scores) + 1e-8
+        scores_sum = sum(scores) + 1e-8
+        resort_scores = [(global_confience[task_id] - 0.8) * 5 * (a / full_line_codeblock_scores_sum) + (b / scores_sum) for a, b in zip(full_line_codeblock_scores, scores)]
+        codeblock_sorted_indices = np.argsort(resort_scores)[::-1][:global_args.relevant_code_num]
+        resort_relevant_codes = [code_blocks[idx] for idx in codeblock_sorted_indices]
     
     return Example(
         task_id=task_id, 
+        path=path,
         prefix=left_context, 
         suffix=right_context, 
         middle=groundtruth, 
         relevant_codes=retrieved_codeblocks, 
         small_pred=completion,
         correct=correct,
-        small_relevant_codes=full_line_relevant_codes,
+        full_line_relevant_codes=full_line_relevant_codes,
+        resort_relevant_codes=resort_relevant_codes,
+        repocoder_relevant_codes=repocoder_retrieved_codeblocks
     )
 
 def main():

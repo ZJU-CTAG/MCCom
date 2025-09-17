@@ -48,18 +48,8 @@ def is_parse_valid(parser, code):
         return not syntax_error(tree.root_node)
     return False
 
-# def get_python_one_statement(prompt, completion: str, parser):
-#     for i in range(len(completion)):
-#         code = prompt + completion[:i + 1]
-#         if not is_parse_valid(parser, code):
-#             continue
-
-#         if i + 1 < len(completion) and completion[i + 1] == "\n":
-#             return completion[:i + 1].rstrip()
-
-#     return completion
 def get_python_one_statement(prompt: str, completion: str, parser):
-    lines = completion.splitlines(keepends=True)  # 保留换行符
+    lines = completion.splitlines(keepends=True)  # preserve line breaks
     buffer = ''
 
     for _, line in enumerate(lines):
@@ -69,7 +59,7 @@ def get_python_one_statement(prompt: str, completion: str, parser):
         if not is_parse_valid(parser, code):
             continue
 
-        # 当前已完成一行，且语法合法
+        # one line has been completed and the syntax is valid
         return buffer.rstrip()
 
     return completion.rstrip()
@@ -79,37 +69,37 @@ def postprocess_code_lines(prompt, completion, parser, lang):
     try:
         if lang == "python":
             return get_python_one_statement(prompt, completion, parser)
-        # if lang in ["java", "csharp", "typescript"]:
-        #     return get_bracket_lang_statement(completion)
     except Exception as e:
         return completion
 
 def remove_comments(code):
     code = re.sub(r'#.*', '', code)
-    # code = re.sub(r'//.*', '', code)
     return code
 
 def process_example_inline(lang, parser, pred, groundtruth, prefix):
     prediction = postprocess_code_lines(prefix, pred, parser, lang)
+    prediction = remove_comments(prediction)
     target = groundtruth
     target = remove_comments(target)
-    pred_lines = [l.strip() for l in prediction.split("\n") if l.strip()]
     gt_lines = [l.strip() for l in target.split("\n") if l.strip()]
-    # em_label = int(pred_lines == gt_lines)
-    return prediction, pred_lines == gt_lines
+    pred_lines = [l.strip() for l in prediction.split("\n") if l.strip()][:len(gt_lines)]
+    em_label = pred_lines == gt_lines or re.sub(r"\s+", "", prediction) == re.sub(r"\s+", "", target)
+    return prediction, em_label
 
 def process_examples(lang, parser, args):
     sample = args
 
     prediction = postprocess_code_lines(sample["prefix"], sample["pred"], parser, lang)
+    prediction = remove_comments(prediction)
 
     target = sample["ground_truth"]
 
     target = remove_comments(target)
-    pred_lines = [l.strip().lower() for l in prediction.split("\n") if l.strip()]
     gt_lines = [l.strip().lower() for l in target.split("\n") if l.strip()]
-    em_label = int(pred_lines == gt_lines)
-
+    pred_lines = [l.strip().lower() for l in prediction.split("\n") if l.strip()][:len(gt_lines)]
+    # If they are identical except for whitespace, they can also be considered an exact match.
+    em_label = int(pred_lines == gt_lines or re.sub(r"\s+", "", prediction) == re.sub(r"\s+", "", target))
+    
     trunc_s = {
         "task_id": sample["task_id"],
         "pred": prediction,

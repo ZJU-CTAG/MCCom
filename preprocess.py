@@ -1,52 +1,34 @@
+from utils.util import (bm25_retrieve, split_into_smaller_blocks,
+                        CodeBlock, Example)
+from tqdm import tqdm
 import argparse
 import pandas as pd
 import numpy as np
 import pickle
 import os
-from utils.util import (bm25_retrieve,
-                        CodeBlock, Example)
-from tqdm import tqdm
+import json
 from multiprocessing import Pool
-from line_profiler import profile
 
 # Global variables for multiprocessing
 global_args = None
-
-def split_into_smaller_blocks(code_block:CodeBlock, windows_length, step):
-    """
-    Split large blocks of code into smaller ones, each containing no more than 12 non-empty lines.
-    """
-    smaller_blocks = []
-
-    lines = [line for line in code_block.code_content.split('\n') if line.strip() != '']
-    for i in range(0, min(len(lines),5000), step):
-        start_line_offset = i
-        end_line_offset = min(i + windows_length, len(lines))
-        block_content = '\n'.join(lines[start_line_offset:end_line_offset])
-        smaller_blocks.append(CodeBlock(code_block.file_path, 
-                                        block_content))
-        
-    return smaller_blocks
 
 def init_pool(args):
     """Initialize global variables for each pool worker"""
     global global_args
     global_args = args
 
-@profile
 def process_item(item):
     """Process single item with global variables"""
     try:
-        task_id, _, left_context, right_context, crossfile_context, groundtruth = item
+        task_id, path, left_context, right_context, crossfile_context, groundtruth = item
         
         # Process crossfile context
-        cross_files = crossfile_context if len(crossfile_context) > 0 else [
-            {'path': "", "text": "Don't need cross file context for completion"}]
+        cross_files = crossfile_context if len(crossfile_context) > 0 else []
         cross_files = [CodeBlock(x["path"], x["text"]) for x in cross_files]
         
         code_blocks = []
         for file in cross_files:
-            code_blocks.extend(split_into_smaller_blocks(file, 15, global_args.step))
+            code_blocks.extend(split_into_smaller_blocks(file, 15))
         
         # Process context windows
         if global_args.only_prefix:
@@ -72,8 +54,8 @@ def process_item(item):
         # Create Example object
         if global_args.dataset_name == "repoeval_line" or global_args.dataset_name == "repoeval_api" or \
             global_args.dataset_name == "repoeval_line_only_prefix" or global_args.dataset_name == "repoeval_api_only_prefix":
-            return Example(task_id, left_context+"\n", right_context, groundtruth, retrieved_codeblocks)
-        return Example(task_id, left_context, right_context, groundtruth, retrieved_codeblocks)
+            return Example(task_id, path, left_context+"\n", right_context, groundtruth, retrieved_codeblocks)
+        return Example(task_id, path, left_context, right_context, groundtruth, retrieved_codeblocks)
     except Exception as e:
         print(f"Error processing {task_id}: {str(e)}")
         return None

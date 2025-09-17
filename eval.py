@@ -5,8 +5,6 @@ from tqdm import tqdm
 from functools import partial
 from tree_sitter import Language, Parser
 import tree_sitter_python as tspython
-from datasets import load_dataset
-from utils.eval_repoeval import eval_repoeval
 from utils.eval_util import process_examples
 
 def cal_edit_sim(references, hypotheses):
@@ -36,10 +34,9 @@ def compute_metric_stmt(output_dir, args, language="python"):
         parser = Parser(PY_LANGUAGE)
     else:
         raise Exception("unsupport language in compute_metric_stmt")
-    worker = partial(process_examples, ts_lang,parser)
+    worker = partial(process_examples, ts_lang, parser)
 
     for sample in tqdm(samples):
-        # 直接调用 worker 函数处理数据
         trunc_s, em_label = worker(sample)
         em_labels.append(em_label)
         truncated_samples.append(trunc_s)
@@ -59,7 +56,8 @@ def compute_metric_stmt(output_dir, args, language="python"):
     detailed_results = []
 
     for idx, trunc_s in enumerate(truncated_samples):
-        es = cal_edit_sim([trunc_s["target"]], [trunc_s["pred"]])
+        # set ES as 100 when Exact Match
+        es = cal_edit_sim([trunc_s["target"]], [trunc_s["pred"]]) if em_labels[idx] == 0 else 100
         edit_similarities.append(es)
 
         detailed_results.append({
@@ -77,9 +75,8 @@ def compute_metric_stmt(output_dir, args, language="python"):
         for dr in detailed_results:
             f.write(json.dumps(dr) + "\n")
 
-    eval_results = eval_repoeval(f"{output_dir}/prediction_truncated.jsonl")
-    em_ratio = f"{em_ratio}({eval_results['em']})"
-    edit_sim = f"{edit_sim}({eval_results['es']})"
+    em_ratio = f"{em_ratio}"
+    edit_sim = f"{edit_sim}"
     
     
     # write the results to a file

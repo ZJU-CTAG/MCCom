@@ -1,4 +1,4 @@
-RELEVANT_CODE_NUM=5
+RELEVANT_CODE_NUM=20
 # small model's ouput dir
 GENERATED_OUTPUTS="outputs/small/result"
 
