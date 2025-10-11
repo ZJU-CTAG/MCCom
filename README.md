@@ -36,7 +36,12 @@ python main.py \
 ```
 
 ## Evaluation
-Written in the combination.ipynb
+```bash
+python main.py \
+    -S outputs/SLM_static_routing \
+    -M outputs/MCCom_qwen \
+    -L outputs/qwen
+```
 
 ## Baselines
 SLM and LLM
