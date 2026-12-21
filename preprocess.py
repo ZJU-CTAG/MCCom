@@ -2,19 +2,21 @@ from utils.util import (bm25_retrieve, split_into_smaller_blocks,
                         CodeBlock, Example)
 from tqdm import tqdm
 import argparse
-import pandas as pd
+from dataset.loader import candidate_files, load_items
 import numpy as np
 import pickle
 import os
-import json
 from multiprocessing import Pool
 
 # Global variables for multiprocessing
 global_args = None
+global_corpus = None
 
-def init_pool(args):
+def init_pool(args, corpus):
     """Initialize global variables for each pool worker"""
     global global_args
+    global global_corpus
+    global_corpus = corpus
     global_args = args
 
 def process_item(item):
@@ -22,14 +24,10 @@ def process_item(item):
     try:
         task_id, path, left_context, right_context, crossfile_context, groundtruth = item
         
-        # Process crossfile context
-        cross_files = crossfile_context if len(crossfile_context) > 0 else []
-        cross_files = [CodeBlock(x["path"], x["text"]) for x in cross_files]
-        
         code_blocks = []
-        for file in cross_files:
-            code_blocks.extend(split_into_smaller_blocks(file, 15))
-        
+        for file_path, text in candidate_files(global_corpus, crossfile_context, path):
+            code_blocks.extend(split_into_smaller_blocks(CodeBlock(file_path, text), 15))
+
         # Process context windows
         if global_args.only_prefix:
             prefix_line_clean = [line for line in left_context.split('\n') if line.strip()]
@@ -71,29 +69,12 @@ def main():
     parser.add_argument("--output_dir", type=str, required=True)
     args = parser.parse_args()
     
-    # Load dataset
-    dataset_paths = args.dataset_path.split(",") if "," in args.dataset_path else [args.dataset_path]
-    datasets = []
-    for path in dataset_paths:
-        if path.endswith(".json"):
-            try:
-                datasets.append(pd.read_json(path))
-            except ValueError as e:
-                datasets.append(pd.read_json(path, lines=True))
-        elif path.endswith(".parquet"):
-            datasets.append(pd.read_parquet(path))
-        else:
-            raise RuntimeError("Unsupported file type")
-    dataset = pd.concat(datasets)
+    items, corpus = load_items(args.dataset_path)
 
-    # Prepare items for multiprocessing
-    items = dataset[["task_id", "path", "left_context", "right_context", 
-                   "crossfile_context", "groundtruth"]].values.tolist()
-    
     # Create process pool
     with Pool(processes=args.workers,
             initializer=init_pool,
-            initargs=(args,)) as pool:
+            initargs=(args, corpus)) as pool:
         
         results = list(tqdm(pool.imap(process_item, items, chunksize=10),
                     total=len(items),

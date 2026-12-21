@@ -1,3 +1,27 @@
+## Retrieval data
+
+Run `git lfs pull` after cloning. Keep the sample shards and `data/corpus/`
+from the same revision together. The JSONL evaluation files are unchanged.
+
+Each task stores its repository ID and target path. The two preprocessing
+scripts load a shared mapping from `corpus/files.parquet` (repository, path,
+content ID) and `corpus/contents.parquet` (content ID, source text). Workers
+iterate over the repository in path order and exclude the target file.
+This can change BM25 tie breaks. Regenerate retrieval caches for new runs.
+
+To migrate a legacy data tree, run the following from the project root.
+Supply all legacy shards together and a new destination directory.
+
+```bash
+python -m dataset.convert /path/to/legacy/data /path/to/new/data
+python -m unittest discover -s tests
+```
+
+The converter writes only Parquet files. Keep the original JSONL files
+alongside the converted shards. Repository IDs come from the task ID up to
+the final slash. Conversion fails on conflicting file versions or any
+change to a task's candidate set. Use the output only after a successful exit.
+
 ## DataProcess
 retrieve the first time
 ```bash
