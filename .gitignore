@@ -4,3 +4,6 @@ preprocessed_retrieval_twice/
 test/
 __pycache__/
 *.lprof
+
+/temp/
+/.venv/
