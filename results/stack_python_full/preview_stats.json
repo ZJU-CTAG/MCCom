@@ -1,0 +1,15 @@
+{
+  "train": 24097,
+  "validation": 15,
+  "counts": {
+    "line": 10797,
+    "ltr": 2535,
+    "statement": 10765
+  },
+  "multiline_statements": 1279,
+  "tokens": 29210367,
+  "new_tokens": 2142485,
+  "unique_new_ids": 253,
+  "max_length": 2048,
+  "full": 8942
+}
