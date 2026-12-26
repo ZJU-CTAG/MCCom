@@ -117,6 +117,14 @@ def main():
     PY_LANGUAGE = Language(tspython.language())
     parser = Parser(PY_LANGUAGE)
 
+    # 调试和正式评测都先预热一次，避免首次前向计算的初始化开销影响首条样本计时。
+    with torch.no_grad():
+        dummy_ids = torch.randint(low=0, high=model.config.vocab_size, size=(1, 8)).to(model.device)
+        model(dummy_ids, use_cache=True)
+    if model.device.type == "cuda":
+        # 等待异步预热完成，避免 GPU 工作延续到计时区间。
+        torch.cuda.synchronize(model.device)
+
     num = 20
     if args.debug:
         import random
@@ -127,9 +135,6 @@ def main():
             # "repoeval_api_prefix": load_dataset_from_path(f"preprocessed_retrieval_twice/repoeval_api_only_prefix-{num}.pkl"),
             # "stmteval_suffix": load_dataset_from_path(f"preprocessed_retrieval_twice/stmteval_suffix-{num}.pkl"),
         }
-        with torch.no_grad():
-            dummy_ids = torch.randint(low=0, high=model.config.vocab_size, size=(1, 8)).to(model.device)
-            _ = model(dummy_ids, use_cache=True)
     else:
         all_eval_examples = {
             "repoeval_line": load_dataset_from_path(f"{args.input_dir}/repoeval_line-{num}.pkl"),
