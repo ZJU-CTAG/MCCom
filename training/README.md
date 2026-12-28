@@ -40,4 +40,4 @@ assert codec.decode(ids) == "    for i in range(10):"
 
 从仓库根目录执行 `bash training/run_sft.sh`。首次运行由 24 个进程生成全量缓存 `preprocessed/stack_python_full_spm_sft_v1`，随后用 8 卡 DDP 训练，每卡 8 条，累积 1 步，全局批量 64。输出目录为 `outputs/SLM_bf16_spm_sft`。启动脚本不会覆盖已有输出，训练入口会拒绝旧版全序列缓存。
 
-预处理会跳过含空字节的源码，每个新分片的日志用 `skipped_null` 记录跳过的文件数。预处理中断后，可在仓库根目录执行 `bash training/run_sft.sh > training_sft_resume.log 2>&1`。脚本自动检查分片索引、数据长度和样本边界，只重建缺失或未通过检查的分片。全部分片就绪后自动启动训练。该续跑机制仅用于预处理，不恢复模型训练检查点。
+预处理会跳过含空字节的源码，每个新分片的日志用 `skipped_null` 记录跳过的文件数。预处理中断后，可在仓库根目录执行 `bash training/run_sft.sh > training_sft_resume.log 2>&1`。脚本自动检查分片索引、数据长度和样本边界，只重建缺失或未通过检查的分片。全部分片就绪后自动启动训练。模型训练中断后，使用 `bash training/run_sft.sh --resume 223000 > training_sft_resume_223000.log 2>&1`，将步数换成最近的完整检查点。此模式直接复用已完成的缓存，通过 Trainer 恢复模型、优化器、学习率调度器、随机数状态和训练进度。

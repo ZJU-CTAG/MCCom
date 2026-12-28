@@ -111,6 +111,21 @@ def build(folder, rules, output, batch, accum, smoke=0):
     return trainer
 
 
+def validate_resume(checkpoint, output, rules, steps, world_size):
+    if checkpoint.resolve().parent != output.resolve():
+        raise ValueError('Checkpoint must belong to the training output directory')
+    state = json.loads((checkpoint / 'trainer_state.json').read_text())
+    step = state['global_step']
+    if checkpoint.name != f'checkpoint-{step}' or not 0 < step < steps or state['max_steps'] != steps:
+        raise ValueError('Checkpoint step or training schedule mismatch')
+    if (checkpoint / 'extended_merges.json').read_bytes() != rules.read_bytes():
+        raise ValueError('Checkpoint vocabulary mismatch')
+    for name in ['model.safetensors', 'optimizer.pt', 'scheduler.pt',
+                 *(f'rng_state_{rank}.pth' for rank in range(world_size))]:
+        if not (checkpoint / name).stat().st_size:
+            raise ValueError(f'Empty checkpoint file: {name}')
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--data', required=True, type=Path)
@@ -121,11 +136,18 @@ def main():
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument('--smoke', type=int, choices=range(1, 51))
     mode.add_argument('--train', action='store_true')
+    parser.add_argument('--resume-from-checkpoint', type=Path)
     a = parser.parse_args()
+    if a.resume_from_checkpoint and not a.train:
+        parser.error('Checkpoint recovery requires --train')
     trainer = build(a.data, a.rules, a.output, a.batch, a.accum, a.smoke)
     if a.smoke:
         before = [p.detach().cpu().clone() for p in trainer.model.parameters()]
-    trainer.train()
+    if a.resume_from_checkpoint:
+        steps = len(trainer.train_dataset) // (a.batch * trainer.args.world_size * a.accum)
+        validate_resume(a.resume_from_checkpoint, a.output, a.rules, steps, trainer.args.world_size)
+        print(f'Resuming training from {a.resume_from_checkpoint}', flush=True)
+    trainer.train(resume_from_checkpoint=str(a.resume_from_checkpoint) if a.resume_from_checkpoint else None)
     if a.smoke:
         assert all(torch.equal(x, y.cpu()) for x, y in zip(before, trainer.model.parameters()))
         print('Unchanged weights. Peak allocated MiB:', torch.cuda.max_memory_allocated() // 2**20)
