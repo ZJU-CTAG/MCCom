@@ -1,20 +1,9 @@
 import json
-import torch.multiprocessing as mp
-from fuzzywuzzy import fuzz
 from tqdm import tqdm
 from functools import partial
 from tree_sitter import Language, Parser
 import tree_sitter_python as tspython
-from utils.eval_util import process_examples
-
-def cal_edit_sim(references, hypotheses):
-    total = len(references)
-    edit_sim = 0.0
-    for pred, gt in zip(hypotheses, references):
-        pred = pred.strip()
-        gt = gt.strip()
-        edit_sim += fuzz.ratio(pred, gt)
-    return edit_sim / total
+from utils.eval_util import edit_similarity, process_examples
 
 def compute_metric_stmt(output_dir, args, language="python"):
     task_ids = {}
@@ -56,8 +45,7 @@ def compute_metric_stmt(output_dir, args, language="python"):
     detailed_results = []
 
     for idx, trunc_s in enumerate(truncated_samples):
-        # set ES as 100 when Exact Match
-        es = cal_edit_sim([trunc_s["target"]], [trunc_s["pred"]]) if em_labels[idx] == 0 else 100
+        es = edit_similarity(trunc_s["pred"], trunc_s["target"])
         edit_similarities.append(es)
 
         detailed_results.append({

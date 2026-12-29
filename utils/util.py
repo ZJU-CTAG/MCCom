@@ -2,7 +2,6 @@ import tiktoken
 import re
 import rank_bm25
 import pickle
-import torch
 from typing import List, Dict
 from transformers import PreTrainedTokenizer
 from functools import lru_cache
@@ -22,9 +21,7 @@ class InputFeatures(object):
 
 class Example:
     def __init__(self, task_id:str, path:str, prefix:str, suffix:str, middle:str, 
-                relevant_codes:List["CodeBlock"], small_pred:str=None, correct:bool=None, 
-                full_line_relevant_codes:List["CodeBlock"]=None, resort_relevant_codes:List["CodeBlock"]=None, 
-                repocoder_relevant_codes:List["CodeBlock"]=None) -> None:
+                relevant_codes:List["CodeBlock"], small_pred:str=None) -> None:
         self.task_id = task_id
         self.path = path
         self.prefix = prefix
@@ -32,10 +29,6 @@ class Example:
         self.middle = middle
         self.relevant_codes = relevant_codes
         self.small_pred = small_pred
-        self.correct = correct
-        self.resort_relevant_codes = resort_relevant_codes
-        self.full_line_relevant_codes = full_line_relevant_codes
-        self.repocoder_relevant_codes = repocoder_relevant_codes
 
 class CodeBlock(object):
     def __init__(self, file_path:str, code_content:str):
@@ -93,17 +86,13 @@ def bm25_retrieve(query_str:str, candidate_str:List[str], k:int):
     doc_scores = bm25_model.get_scores(query)
     return doc_scores
 
-def direct_relevant_contexts(related_code:List[CodeBlock], tokenizer:PreTrainedTokenizer, cross_file_budget:int, args) -> Dict[str, List[int]]:
-    retrieval_string = ""
-    for x in related_code:
-        file_path = x.file_path
-        code_content = x.code_content
-        if args.model_type == "qwen":
-            cur_retrieval_string = f"<|file_sep|>{file_path}\n{code_content}" if code_content.endswith("\n") else f"<|file_sep|>{file_path}\n{code_content}\n"
-        else:
-            cur_retrieval_string = f"#{file_path}\n{code_content}" if code_content.endswith("\n") else f"#{file_path}\n{code_content}\n"
-        retrieval_string += cur_retrieval_string
-    
+def encode_cross_file_context(related_code:List[CodeBlock], tokenizer:PreTrainedTokenizer, cross_file_budget:int, args) -> Dict[str, List[int]]:
+    file_sep = "<|file_sep|>" if args.model_type == "qwen" else "#"
+    retrieval_string = "".join(
+        f"{file_sep}{block.file_path}\n{block.code_content}\n"
+        for block in related_code
+    )
+
     if retrieval_string != "":
         retrieval_result = tokenizer(retrieval_string, add_special_tokens=False)
         return {
@@ -216,7 +205,12 @@ def match(target, lines: list[str], num: int, prefix_match: bool, r: bool = Fals
     return -1
 
 def get_draft_from_context(prefix:str, suffix:str, related_code:list[str]):
-    prefix_lines = clean_python_code(prefix)
+    return match_draft_lines(clean_python_code(prefix),
+                             (clean_python_code(b) for b in [suffix] + related_code))
+
+
+def match_draft_lines(prefix_lines, external_lines):
+    """Search cleaned lines, consuming external references in their original order."""
     if not prefix_lines:
         return -1, None, None
 
@@ -235,8 +229,7 @@ def get_draft_from_context(prefix:str, suffix:str, related_code:list[str]):
 
     idx = match(target, prefix_lines[:-match_num], match_num, prefix_match, True)
     if idx == -1:
-        for b in [suffix] + related_code:
-            clean_lines = clean_python_code(b)
+        for clean_lines in external_lines:
             idx = match(target, clean_lines, match_num, prefix_match)
             if idx != -1 and idx < len(clean_lines):
                 return idx, clean_lines, prefix_lines[-1]
@@ -291,33 +284,6 @@ def get_stmt_draft(idx:int, lines:list[str], prefix_last_lines:str, multi_line:b
         draft = "".join(reindented)
     
     return draft
-
-@torch.no_grad()
-def greedy_generate(model, tokenizer, input_ids, max_new_tokens, past_key_values, stopping_criteria):
-    model.eval()
-
-    generated = input_ids.clone()
-    next_token = input_ids
-    eos_token_id = tokenizer.eos_token_id
-
-    for _ in range(max_new_tokens):
-        if past_key_values is None:
-            outputs = model(next_token, use_cache=True, past_key_values=past_key_values)
-        else:
-            outputs = model(next_token, use_cache=True, past_key_values=past_key_values)
-        next_token_logits = outputs.logits[:, -1, :]
-        past_key_values = outputs.past_key_values
-
-        # greedy search
-        next_token = torch.argmax(next_token_logits, dim=-1).unsqueeze(-1)
-        generated = torch.cat([generated, next_token], dim=-1)
-
-        # stopping criteria
-        if (next_token == eos_token_id).any() or stopping_criteria(generated, next_token_logits):
-            break
-
-    return tokenizer.decode(generated[0], skip_special_tokens=True)
-
 
 def split_into_smaller_blocks(code_block, window_length):
     """

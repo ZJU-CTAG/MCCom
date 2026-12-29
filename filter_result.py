@@ -1,6 +1,9 @@
 import argparse
+import csv
+import logging
 import json
 import pickle
+from pathlib import Path
 
 bn_names = [
     "repoeval_line", "repoeval_api", "stmteval", "stmteval_suffix",
@@ -11,11 +14,6 @@ preprocessed_names = [
     "repoeval_line", "repoeval_api", "stmteval", "stmteval_suffix",
     "repoeval_line_only_prefix", "repoeval_api_only_prefix",
     "stmteval_only_prefix", "stmteval_suffix_only_prefix"
-]
-
-retrieval_names = [
-    "repoeval_line_retrieval_time.json", "repoeval_api_retrieval_time.json", "stmt_line_retrieval_time.json", "stmt_suffix_retrieval_time.json",
-    "repoeval_line_retrieval_time.json", "repoeval_api_retrieval_time.json", "stmt_line_retrieval_time.json", "stmt_suffix_retrieval_time.json"
 ]
 
 local_task_id = {}
@@ -66,15 +64,12 @@ def build_local_task_id(small_result_path:str):
 
 
 def evaluate(small_result_path, MCCom_result_path, large_result_path, net_latency=0.2):
-    time_dict, em_dict, es_dict, cloud_call = {}, {}, {}, {}
+    rows = []
 
-    for bn, dn, rn in zip(bn_names, preprocessed_names, retrieval_names):
+    for bn, dn in zip(bn_names, preprocessed_names):
         with open(f"preprocessed/{dn}-20.pkl", "rb") as f:
             examples = pickle.load(f)
         
-        with open(f"retrieval_time/{rn}", 'r') as f:
-            time_record = json.load(f)
-
         # Result collection
         small_result, small_correct = load_predictions(small_result_path, bn)
         com_result, com_correct     = load_predictions(MCCom_result_path, bn)
@@ -82,75 +77,50 @@ def evaluate(small_result_path, MCCom_result_path, large_result_path, net_latenc
 
         large_time = [v["time"] + net_latency for v in large_result.values()]
 
-        # metrics
-        total_time = filter_total_time = 0
-        total_correct = filter_total_correct = 0
-        com_call = filter_call = 0
-        com_es = filter_es = 0
+        ids = {example.task_id for example in examples}
+        if len(ids) != len(examples) or any(set(result) != ids for result in
+                                            (small_result, com_result, large_result)):
+            raise ValueError(f"Prediction IDs do not match the dataset for {dn}")
+        # Static routing takes precedence over simulated user acceptance.
+        accepted = local_task_id[dn] & small_correct
+        cloud = ids - accepted
+        com_call = len(cloud)
+        total_correct = len(accepted) + len(cloud & com_correct)
+        total_time = sum(small_result[tid]["time"] for tid in ids)
+        total_time += sum(net_latency + com_result[tid]["time"] for tid in cloud)
+        com_es = sum(small_result[tid]["es"] for tid in accepted)
+        com_es += sum(com_result[tid]["es"] for tid in cloud)
 
-        for example in examples:
-            tid = example.task_id
-            # time
+        count = len(ids)
+        rows.append({
+            "dataset": dn,
+            "large_time_s": round(sum(large_time) / count, 4),
+            "mccom_time_s": round(total_time / count, 4),
+            "large_em": round(len(large_correct) / count, 4),
+            "mccom_em": round(total_correct / count, 4),
+            "large_es": round(sum(v["es"] for v in large_result.values()) / count, 4),
+            "mccom_es": round(com_es / count, 4),
+            "large_cloud_calls": count,
+            "mccom_cloud_calls": com_call,
+            "local_task": len(local_task_id[dn]),
+        })
 
-            if tid in small_correct:
-                total_time += small_result[tid]["time"]
-            else:
-                com_call += 1
-                total_time += small_result[tid]["time"] + net_latency + com_result[tid]["time"] + time_record[tid]
+    for title, metric in (("time", "time_s"), ("em", "em"), ("es", "es"), ("cloud call", "cloud_calls")):
+        print(f"===\n{title}")
+        for row in rows:
+            extra = f'local_task:{row["local_task"]}' if metric == "cloud_calls" else ""
+            print(f'{row["dataset"]:<30} | large:{row["large_" + metric]} | '
+                  f'mccom:{row["mccom_" + metric]} | {extra}')
+    return rows
 
-            # accuracy
-            if tid in small_correct:
-                total_correct += 1
-                com_es += small_result[tid]["es"]
-            elif tid in com_correct:
-                total_correct += 1
-                com_es += com_result[tid]["es"]
-            else:
-                com_es += com_result[tid]["es"]
 
-        # Metrics summary
-        def fmt(num, total): return f"{round(num / total, 4)}"
-
-        em_dict[dn] = {
-            "large": fmt(len(large_correct), len(large_time)),
-            "com": fmt(total_correct, len(large_time)),
-        }
-        es_dict[dn] = {
-            "large": fmt(sum(v["es"] for v in large_result.values()), len(large_time)),
-            "com": fmt(com_es, len(large_time)),
-        }
-        cloud_call[dn] = {
-            "large": str(len(large_time)),
-            "com": str(com_call),
-            "local_task": str(len(local_task_id[dn]))
-        }
-        
-        time_dict[dn] = {
-            "large": fmt(sum(large_time), len(large_time)),
-            "com": fmt(total_time, len(large_time))
-        }
-
-    # Print the final result
-    print("===\ntime")
-    for dn in preprocessed_names:
-        print(f'{dn.ljust(30)} | large:{time_dict[dn]["large"]} | '
-              f'mccom:{time_dict[dn]["com"]} | ')
-    
-    print("===\nem")
-    for dn in preprocessed_names:
-        print(f'{dn.ljust(30)} | large:{em_dict[dn]["large"]} | '
-              f'mccom:{em_dict[dn]["com"]} | ')
-
-    print("===\nes")
-    for dn in preprocessed_names:
-        print(f'{dn.ljust(30)} | large:{es_dict[dn]["large"]} | '
-              f'mccom:{es_dict[dn]["com"]} | ')
-
-    print("===\ncloud call")
-    for dn in preprocessed_names:
-        print(f'{dn.ljust(30)} | large:{cloud_call[dn]["large"]} | '
-              f'mccom:{cloud_call[dn]["com"]} | '
-              f'local_task:{cloud_call[dn]["local_task"]}')
+def save_summary(rows, path):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("w", encoding="utf-8", newline="") as stream:
+        writer = csv.DictWriter(stream, fieldnames=rows[0].keys())
+        writer.writeheader()
+        writer.writerows(rows)
+    logging.info("Saved evaluation summary to %s", path)
 
 
 def main():
@@ -158,11 +128,14 @@ def main():
     parser.add_argument("-S", "--small_result_path", required=True, help="Path: Small model result folder")
     parser.add_argument("-M", "--mccom_result_path", required=True, help="Path: MCCom large model result folder")
     parser.add_argument("-L", "--large_result_path", required=True, help="Path: Large model only result folder")
+    parser.add_argument("--output_csv", type=Path, help="Summary CSV (default: <mccom_result_path>/summary.csv)")
     args = parser.parse_args()
 
     build_local_task_id(args.small_result_path)
-    evaluate(args.small_result_path, args.mccom_result_path, args.large_result_path)
+    rows = evaluate(args.small_result_path, args.mccom_result_path, args.large_result_path)
+    save_summary(rows, args.output_csv or Path(args.mccom_result_path) / "summary.csv")
 
 
 if __name__ == "__main__":
+    logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
     main()

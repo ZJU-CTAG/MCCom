@@ -2,11 +2,14 @@ from utils.util import (bm25_retrieve, split_into_smaller_blocks,
                         CodeBlock, Example)
 from tqdm import tqdm
 import argparse
+import logging
 from dataset.loader import candidate_files, load_items
 import numpy as np
 import pickle
 import os
 from multiprocessing import Pool
+
+logger = logging.getLogger(__name__)
 
 # Global variables for multiprocessing
 global_args = None
@@ -21,6 +24,7 @@ def init_pool(args, corpus):
 
 def process_item(item):
     """Process single item with global variables"""
+    task_id = "<unknown>"
     try:
         task_id, path, left_context, right_context, crossfile_context, groundtruth = item
         
@@ -54,8 +58,8 @@ def process_item(item):
             global_args.dataset_name == "repoeval_line_only_prefix" or global_args.dataset_name == "repoeval_api_only_prefix":
             return Example(task_id, path, left_context+"\n", right_context, groundtruth, retrieved_codeblocks)
         return Example(task_id, path, left_context, right_context, groundtruth, retrieved_codeblocks)
-    except Exception as e:
-        print(f"Error processing {task_id}: {str(e)}")
+    except Exception:
+        logger.exception("Error processing task %s", task_id)
         return None
 
 def main():
@@ -81,6 +85,10 @@ def main():
                     desc=f"Processing {args.dataset_name}"))
     
     processed_dataset = [r for r in results if r is not None]
+    failed = len(results) - len(processed_dataset)
+    logger.log(logging.WARNING if failed else logging.INFO,
+               "%s preprocessing: %d total, %d succeeded, %d failed",
+               args.dataset_name, len(results), len(processed_dataset), failed)
     
     output_dir = args.output_dir
     
@@ -93,4 +101,5 @@ def main():
         pickle.dump(processed_dataset, f)
 
 if __name__ == "__main__":
+    logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
     main()

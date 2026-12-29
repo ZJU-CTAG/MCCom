@@ -71,10 +71,13 @@ class PythonLineStoppingCriteria(StoppingCriteria):
             
             return True
 
+QWEN_STOP_IDS = (151659, 151660, 151661, 151662, 151664)
+
+
 class QwenStoppingCriteria(StoppingCriteria):
     def __init__(self, device:str=None):
         super().__init__()
-        self.stop_tokens_ids = torch.tensor([151659, 151660, 151661, 151662, 151664], device=device if device else "cuda")
+        self.stop_tokens_ids = torch.tensor(QWEN_STOP_IDS, device=device if device else "cuda")
     
     def __call__(self, input_ids, scores, **kwargs):
         if input_ids.shape[0] == 1 and torch.isin(input_ids[0, -1], self.stop_tokens_ids):

@@ -1,11 +1,14 @@
 """Convert a legacy data directory into a new, verified Parquet tree."""
 import argparse
+import logging
 from collections import defaultdict
 from hashlib import sha256
 from pathlib import Path
 
 import pyarrow as pa
 import pyarrow.parquet as pq
+
+logger = logging.getLogger(__name__)
 
 
 def write_verified(table, path):
@@ -49,7 +52,7 @@ def convert(source, output):
             table = pa.Table.from_batches([batch]).drop(["crossfile_context"])
             tables.append(table.append_column("repo_id", pa.array(repo_ids)))
         write_verified(pa.concat_tables(tables), output / shard.relative_to(source))
-        print(shard, flush=True)
+        logger.info("Converted %s", shard)
 
     # Each observed set is a subset of the union minus the target. Equal
     # cardinality proves equality without retaining per-sample file lists.
@@ -70,11 +73,12 @@ def convert(source, output):
         "content_id": pa.array(list(ids.values()), type=pa.int32()),
         "text": pa.array([contents[h] for h in ids], type=pa.string()),
     }), corpus / "contents.parquet")
-    print(f"{len(samples)} tasks, {len(repos)} repositories, "
-          f"{len(index)} files, {len(ids)} distinct contents")
+    logger.info("%d tasks, %d repositories, %d files, %d distinct contents",
+                len(samples), len(repos), len(index), len(ids))
 
 
 if __name__ == "__main__":
+    logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("source", type=Path)
     parser.add_argument("output", type=Path)

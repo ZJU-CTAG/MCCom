@@ -1,8 +1,7 @@
 import torch
-from fuzzywuzzy import fuzz
 from transformers import GenerationConfig, StoppingCriteriaList
 
-from utils.eval_util import get_python_one_statement
+from utils.eval_util import edit_similarity, get_python_one_statement
 from utils.decoding_strategy import Decoding
 from utils.stopping_criteria import QwenStoppingCriteria, PythonLineStoppingCriteria, PythonStatementStoppingCriteria
         
@@ -13,10 +12,9 @@ class SingleModelDecoding(Decoding):
     
     @torch.no_grad()
     def generate(self, prefix="", suffix="", relevant_str='', **kwargs):
-        repo_name = kwargs["task_id"].split("/")[0]
         
         # Construct the complete context
-        context_ids = self.prepare_input(relevant_str, prefix, suffix, repo_name, kwargs["path"])
+        context_ids = self.context_tensor(relevant_str, prefix, suffix, kwargs)
         attention_mask = torch.ones_like(context_ids).to(self.device)
         
         if self.task == "repoeval_line" or self.task == "repoeval_line_prefix":
@@ -59,8 +57,8 @@ class SingleModelDecoding(Decoding):
                 new_text_1 = new_text_1.split("\n")[0]
             else:
                 new_text_1 = get_python_one_statement(kwargs["prompt"], new_text_1, self.parser)
-            score_0 = fuzz.ratio(kwargs["ground_truth"], new_text_0)
-            score_1 = fuzz.ratio(kwargs["ground_truth"], new_text_1)
+            score_0 = edit_similarity(kwargs["ground_truth"].rstrip("\r\n"), new_text_0)
+            score_1 = edit_similarity(kwargs["ground_truth"].rstrip("\r\n"), new_text_1)
             final_output = new_text_0 if score_0 > score_1 else new_text_1
             return final_output
         else:
@@ -79,10 +77,10 @@ class SingleModelDecoding(Decoding):
             generated_tokens = outputs[0]
             input_tokens = context_ids[0]
 
-            # 找到生成文本与输入文本的起始位置
+            # Skip the input tokens at the start of the generated sequence.
             new_tokens = generated_tokens[len(input_tokens):]
 
-            # 使用 tokenizer 只对新的 token 进行解码
+            # Decode only the newly generated tokens.
             final_output = self.tokenizer.decode(new_tokens, skip_special_tokens=True)
             
             return final_output

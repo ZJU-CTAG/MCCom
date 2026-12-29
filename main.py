@@ -7,14 +7,30 @@ import os
 import tree_sitter_python as tspython
 from tqdm import tqdm
 from transformers import AutoTokenizer, AutoModelForCausalLM
-from utils.util import load_dataset_from_path, Qwen_truncation, Example, CodeBlock, direct_relevant_contexts, get_draft_from_context, get_stmt_draft
+from utils.util import load_dataset_from_path, Qwen_truncation, Example, CodeBlock, encode_cross_file_context
 from eval import compute_metric_stmt
 from datetime import datetime
 from single_decoding import SingleModelDecoding
 from dual_decoding import SPDecoding
 from first_SD import FirstSPDecoding
 from tree_sitter import Language, Parser
-from line_profiler import profile
+
+
+def attach_drafts(local_output_dir, name, examples):
+    """Attach local predictions as drafts by task ID, leaving skipped tasks without a draft."""
+    folder = os.path.join(local_output_dir, "result", name)
+    predictions = {}
+    with open(os.path.join(folder, "prediction_truncated.jsonl"), encoding="utf-8") as stream:
+        for line in stream:
+            row = json.loads(line)
+            predictions[row["task_id"]] = row["pred"]
+    skip_file = os.path.join(folder, "skip_task_id.jsonl")
+    skipped = set()
+    if os.path.exists(skip_file):
+        with open(skip_file, encoding="utf-8") as stream:
+            skipped = set(json.load(stream))
+    for example in examples:
+        example.small_pred = "" if example.task_id in skipped else predictions[example.task_id]
 
 
 def format_example(args, tokenizer, example:Example):
@@ -23,45 +39,37 @@ def format_example(args, tokenizer, example:Example):
 
     cross_file_budget = args.max_crossfile_length
         
-    if args.retrieval_type == "full_line":
-        retrieval = example.full_line_relevant_codes
-    elif args.retrieval_type == "repocoder":
-        retrieval = example.repocoder_relevant_codes
-    elif args.retrieval_type == "resort":
-        retrieval = example.resort_relevant_codes
-    elif args.retrieval_type == "simple":
-        retrieval = example.relevant_codes
+    retrieval = example.relevant_codes
+    repo_input = encode_cross_file_context(retrieval[:args.relevant_code_num], tokenizer, cross_file_budget, args)
     
-    repo_input = direct_relevant_contexts(retrieval[:args.relevant_code_num], tokenizer, cross_file_budget, args)
-    
-    prefix_tokenized_result = tokenizer(prefix, add_special_tokens=False)
-    suffix_tokenized_result = tokenizer(suffix, add_special_tokens=False)
-    
+    prefix_tokens = tokenizer(prefix, add_special_tokens=False)["input_ids"]
+    suffix_tokens = tokenizer(suffix, add_special_tokens=False)["input_ids"]
+
     left_budget = args.max_input_length - len(repo_input["input_ids"]) - 4
     prefix_length = int(left_budget / 2)
     suffix_length = int(left_budget - prefix_length)
-    if len(prefix_tokenized_result["input_ids"]) < prefix_length and len(suffix_tokenized_result["input_ids"]) < suffix_length:
-        prefix_ids = prefix_tokenized_result["input_ids"]
-        suffix_ids = suffix_tokenized_result["input_ids"]
-    elif len(prefix_tokenized_result["input_ids"]) < prefix_length:
-        prefix_ids = prefix_tokenized_result["input_ids"]
+    if len(prefix_tokens) < prefix_length and len(suffix_tokens) < suffix_length:
+        prefix_ids = prefix_tokens
+        suffix_ids = suffix_tokens
+    elif len(prefix_tokens) < prefix_length:
+        prefix_ids = prefix_tokens
         suffix_length = int(left_budget - len(prefix_ids))
-        suffix_ids = suffix_tokenized_result["input_ids"][:suffix_length]
-    elif len(suffix_tokenized_result["input_ids"]) < suffix_length:
-        suffix_ids = suffix_tokenized_result["input_ids"]
+        suffix_ids = suffix_tokens[:suffix_length]
+    elif len(suffix_tokens) < suffix_length:
+        suffix_ids = suffix_tokens
         prefix_length = int(left_budget - len(suffix_ids))
-        prefix_ids = prefix_tokenized_result["input_ids"][-prefix_length:]
+        prefix_ids = prefix_tokens[-prefix_length:]
     else:
-        prefix_ids = prefix_tokenized_result["input_ids"][-prefix_length:]
-        suffix_ids = suffix_tokenized_result["input_ids"][:suffix_length]
+        prefix_ids = prefix_tokens[-prefix_length:]
+        suffix_ids = suffix_tokens[:suffix_length]
     
-    repo_str = tokenizer.decode(repo_input["input_ids"], skip_special_tokens=True)
-    
-    prefix_str = tokenizer.decode(prefix_ids, skip_special_tokens=True)
-    suffix_str = tokenizer.decode(suffix_ids, skip_special_tokens=True)
-    return repo_str, prefix_str, suffix_str
+    return {
+        "relevant_str": tokenizer.decode(repo_input["input_ids"], skip_special_tokens=True),
+        "prefix": tokenizer.decode(prefix_ids, skip_special_tokens=True),
+        "suffix": tokenizer.decode(suffix_ids, skip_special_tokens=True),
+    }
 
-@profile
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--model_name_or_path",  type=str,default="/nasdata/Model/Qwen2.5-Coder-7B", help="Path to the large model.")
@@ -72,7 +80,7 @@ def main():
     parser.add_argument("--max_crossfile_length", type=int, default=512)
     parser.add_argument("--max_new_tokens", type=int, default=128)
     parser.add_argument("--generation_type", choices=["simple", "twice", "hf_SD", "1st", "2nd"], default="simple")
-    parser.add_argument("--retrieval_type", choices=["full_line", "repocoder", "resort", "simple"], default="simple")
+    parser.add_argument("--local_output_dir", help="First-stage output directory for 2nd generation")
     parser.add_argument("--without_sp", action="store_true")
     parser.add_argument("--model_type", default=None, choices=["qwen", "starcoder", "deepseek", "opc", "llama"])
     parser.add_argument("--relevant_code_num", default=20, type=int)
@@ -81,6 +89,10 @@ def main():
     
 
     args = parser.parse_args()
+    if args.generation_type == "2nd" and not args.local_output_dir:
+        parser.error("--generation_type 2nd requires --local_output_dir")
+    if args.generation_type == "2nd" and os.path.realpath(args.local_output_dir) == os.path.realpath(args.output_dir):
+        parser.error("Use separate local and cloud output directories")
     
     logger = logging.getLogger(__name__)
     logger.setLevel(level=logging.INFO)
@@ -117,12 +129,12 @@ def main():
     PY_LANGUAGE = Language(tspython.language())
     parser = Parser(PY_LANGUAGE)
 
-    # 调试和正式评测都先预热一次，避免首次前向计算的初始化开销影响首条样本计时。
+    # Warm up before both debug and evaluation runs to exclude initialization from the first timing.
     with torch.no_grad():
         dummy_ids = torch.randint(low=0, high=model.config.vocab_size, size=(1, 8)).to(model.device)
         model(dummy_ids, use_cache=True)
     if model.device.type == "cuda":
-        # 等待异步预热完成，避免 GPU 工作延续到计时区间。
+        # Wait for GPU warmup to finish before starting the timer.
         torch.cuda.synchronize(model.device)
 
     num = 20
@@ -130,10 +142,7 @@ def main():
         import random
         random.seed(42)
         all_eval_examples = {
-            # "repoeval_line": random.choices(load_dataset_from_path(f"preprocessed/repoeval_line-{num}.pkl"), k=350)
             "repoeval_line": random.choices(load_dataset_from_path(f"{args.input_dir}/repoeval_line-{num}.pkl"), k=100),
-            # "repoeval_api_prefix": load_dataset_from_path(f"preprocessed_retrieval_twice/repoeval_api_only_prefix-{num}.pkl"),
-            # "stmteval_suffix": load_dataset_from_path(f"preprocessed_retrieval_twice/stmteval_suffix-{num}.pkl"),
         }
     else:
         all_eval_examples = {
@@ -147,10 +156,13 @@ def main():
             "stmteval_suffix_prefix": load_dataset_from_path(f"{args.input_dir}/stmteval_suffix_only_prefix-{num}.pkl")
         }
     
-    for name,examples in tqdm(all_eval_examples.items(),desc="Formatting"):
-        print(name)
+    progress = tqdm(all_eval_examples.items(), desc="Formatting")
+    for name, examples in progress:
+        progress.set_description(f"Formatting {name}")
+        if args.generation_type == "2nd":
+            attach_drafts(args.local_output_dir, name, examples)
         for example in examples:
-            example.relevant_str, example.prefix_str, example.suffix_str = format_example(args, tokenizer, example)
+            example.model_inputs = format_example(args, tokenizer, example)
             
     if args.generation_type == "1st":
         decoder = FirstSPDecoding(
@@ -186,10 +198,11 @@ def main():
 
     time_stats = {}
    
-    for key, examples in tqdm(all_eval_examples.items(), desc="Generating"):
+    progress = tqdm(all_eval_examples.items(), desc="Generating")
+    for key, examples in progress:
+        progress.set_description(f"Generating {key}")
         if decoder.task != key:
             decoder.set_task(key)
-            print(f"Switching to {key} task")
 
         time_stats[key] = {}
         results = []
@@ -199,30 +212,17 @@ def main():
             for example in tqdm(examples):
                 sample_start_time = time.time()
                 if args.generation_type == "1st":
-                    idx, lines, prefix_last_line = get_draft_from_context(example.prefix, example.suffix, [c.code_content for c in example.relevant_codes])
-                    if idx != -1:
-                        if key == "repoeval_line" or key == "repoeval_line_prefix":
-                            draft = get_stmt_draft(idx, lines, prefix_last_line, False)
-                        else:
-                            draft = get_stmt_draft(idx, lines, prefix_last_line, True)
-                    else:
-                        draft = ""
                     generated_code = decoder.generate(
-                        prefix=example.prefix_str,
-                        suffix=example.suffix_str,
-                        relevant_str=example.relevant_str,
-                        ground_truth=example.middle,
+                        **example.model_inputs,
                         prompt=example.prefix,
-                        small_output=draft,
+                        draft_suffix=example.suffix,
+                        related_code=[c.code_content for c in example.relevant_codes],
                         path=example.path,
                         task_id=example.task_id,
-                        flag="verified" if (draft != "" and not args.without_sp) else None
                     )
                 elif args.generation_type in ["simple", "twice", "hf_SD"]:
                     generated_code = decoder.generate(
-                        prefix=example.prefix_str,
-                        suffix=example.suffix_str,
-                        relevant_str=example.relevant_str,
+                        **example.model_inputs,
                         prompt=example.prefix,
                         path=example.path,
                         task_id=example.task_id,
@@ -230,9 +230,7 @@ def main():
                     )
                 else:
                     generated_code = decoder.generate(
-                        prefix=example.prefix_str,
-                        suffix=example.suffix_str,
-                        relevant_str=example.relevant_str,
+                        **example.model_inputs,
                         prompt=example.prefix,
                         small_output=example.small_pred,
                         path=example.path,
