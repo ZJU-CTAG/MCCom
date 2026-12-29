@@ -41,3 +41,64 @@ assert codec.decode(ids) == "    for i in range(10):"
 从仓库根目录执行 `bash training/run_sft.sh`。首次运行由 24 个进程生成全量缓存 `preprocessed/stack_python_full_spm_sft_v1`，随后用 8 卡 DDP 训练，每卡 8 条，累积 1 步，全局批量 64。输出目录为 `outputs/SLM_bf16_spm_sft`。启动脚本不会覆盖已有输出，训练入口会拒绝旧版全序列缓存。
 
 预处理会跳过含空字节的源码，每个新分片的日志用 `skipped_null` 记录跳过的文件数。预处理中断后，可在仓库根目录执行 `bash training/run_sft.sh > training_sft_resume.log 2>&1`。脚本自动检查分片索引、数据长度和样本边界，只重建缺失或未通过检查的分片。全部分片就绪后自动启动训练。模型训练中断后，使用 `bash training/run_sft.sh --resume 223000 > training_sft_resume_223000.log 2>&1`，将步数换成最近的完整检查点。此模式直接复用已完成的缓存，通过 Trainer 恢复模型、优化器、学习率调度器、随机数状态和训练进度。
+
+## 从零训练标准 BBPE 对照组
+
+在项目根目录使用训练环境，除上方依赖外还使用已安装的 flash-attn 2.8.3。
+运行前检查 GPU 4–7 是否空闲。默认四卡，单卡每个微批约 16,384 个预测目标，累积 4 次。
+单独指定 CUDA_VISIBLE_DEVICES 时，卡数需能整除 16。仅 smoke 会使用 temp 下的试跑目录。
+
+```bash
+bash training/run_plain.sh smoke
+mkdir -p outputs
+bash training/run_plain.sh train > outputs/plain_2b.log 2>&1
+# 断点恢复示例，替换为完整检查点的实际步数
+bash training/run_plain.sh resume 500 >> outputs/plain_2b.log 2>&1
+```
+
+入口在缺少词表时从每个 Python 分片随机选一个 row group 训练全新 16,256 词表。
+保留 11 个特殊 ID（0–10），其余从字节起步，禁用 dropout。词表和预处理均排除
+评测仓库、已知评测文件和按内容哈希留出的 0.1% 验证文件。词表训练文件哈希见
+`preprocessed/plain_2b/vocab_files.json`。后续比较复用该抽样和文档种子。
+
+正式运行先从全部 144 个分片各取打乱后的前 18 个 row group 建立候选池，再打乱样本。
+试跑只用其中 6 个分片各一个 row group。按每 6000 字符一个窗口，在编码前随机选择
+45% 单行 SPM、45% 逻辑语句 SPM 或 10% 常规左到右，跳过缺少有效目标的 FIM 窗口。
+保留完整 middle，优先左右各半，单条最多 2048 token。普通左到右保留开头至多 2047 token 加 EOS。
+各样本的首位标签忽略，其他位置全序列监督。FlashAttention 变长打包隔离样本，无需长度分组。
+每次更新约 262,144 个有效预测位置，按样本边界微调，最后一步精确截到累计 2,000,000,000。
+随机初始化共享嵌入的 16 层 GQA 门控模型。AdamW，峰值 6e-4，预热 300 步，余弦降至 6e-5。
+每 500 步及末步保存，保留最近三个检查点。此入口不做在线评测。
+加载时使用 `training.gated.GatedLlamaForCausalLM.from_pretrained(path)`，分词器读取同一检查点，
+避免用普通 Llama 忽略门控参数。恢复时保持原始缓存、卡数和批量不变。
+
+### Faster Superword Tokenization 对照组
+
+使用 [Kensho 官方 Rust 实现](https://github.com/kensho-technologies/fastboundlessbpe/tree/c2dce3131093aa4c7fc595c91b15a861dea3094c)
+的 BoundlessBPE。第一遍从字节训练普通 BPE，第二遍让普通合并与跨完整预分词单元的合并按频次竞争，
+平局保留普通合并。采用 GPT2_REGEX 对齐普通组的预分词方式，tau=1.1 关闭删除，沿用官方
+默认的字母匹配要求，关闭 greedy_split。官方初始字节表仅包含可出现在合法 UTF-8 的 243 种字节。
+总词表固定为 16,256，原生末尾的 11 个特殊 ID 映射到 0–10。不能直接把原生 ID 输入模型。
+
+如果已有 preprocessed/boundless_2b/boundless.model，可以跳过词表训练。复现需先有普通组的
+vocab_files.json、原始 Python 分片和 Rust 编译工具链。脚本逐个核对训练文件 SHA-256。
+
+```bash
+uv pip install --python training/.venv/bin/python -r training/requirements-boundless.txt
+training/.venv/bin/python -m training.boundless_train --work temp/boundless_fit
+```
+
+在仓库根目录运行。数据和模型分别存放在 preprocessed/boundless_2b 与 outputs/boundless_2b。
+正式训练自动等待正在进行的缓存准备并校验已有分片。模型、采样、2B 有效预测位置预算与普通组相同。
+启动时确保所选 GPU 已空闲。
+
+```bash
+mkdir -p outputs
+CUDA_VISIBLE_DEVICES=4,5,6,7 bash training/run_boundless.sh train > outputs/boundless_2b.log 2>&1
+# 仅在恢复已有训练时使用，步数换为实际检查点
+CUDA_VISIBLE_DEVICES=4,5,6,7 bash training/run_boundless.sh resume 500 >> outputs/boundless_2b.log 2>&1
+```
+
+加载本地 processor 或检查点时需安装上述依赖。使用
+`AutoTokenizer.from_pretrained(path, trust_remote_code=True)` 加载本项目生成的可信目录。
+适配层用十六进制字符串表示普通 token 的原始字节，查看文本用 decode，不能拼接 token 名称。

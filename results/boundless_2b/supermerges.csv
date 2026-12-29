@@ -1,0 +1,1098 @@
+model_id,text_repr,stored_count
+772,' of the',80450
+939,' in range',29541
+961,' is not',18962
+974,' if not',50982
+1037,' return self',68654
+1056,' if self',66769
+1069,' def test',63711
+1145,' for i',11374
+1173,' is not None',48601
+1196,' in the',51680
+1271,' is None',44021
+1324,' in self',39587
+1374,' to the',40513
+1443,' for the',33161
+1580,' def get',34358
+1596,' for i in range',34027
+1605,'def test',33612
+1708,' if len',31006
+1851,' not in',26315
+1913,' to be',20662
+1926,'import os',26162
+1955,' list of',14622
+2027,'from django',24373
+2040,' number of',15768
+2102,' with the',17421
+2131,' with open',22510
+2151,'import numpy',1449
+2186,' as np',842
+2206,'if mibBuilder',21372
+2226,' will be',17557
+2258,' under the',3424
+2259,'import numpy as np',20694
+2313,' from the',19899
+2325,'def get',19657
+2350,' in enumerate',19274
+2422,' if isinstance',18239
+2475,' return False',17702
+2526,' is a',14736
+2572,' for x',1722
+2607,' raise ValueError',16598
+2611,' on the',14435
+2720,'import sys',15526
+2748,' of this',15303
+2773,' as e',7357
+2805,' must be',13065
+2813,' return True',14817
+2831,' except Exception',4155
+2842,' can be',12631
+2916,' should be',14176
+2922,' as f',14134
+2980,' is the',12343
+2984,' return None',13770
+3052,' of a',13402
+3072,' for a',10637
+3138,' if the',12841
+3155,' for i in',11623
+3212,'models import',11304
+3287,' to a',12133
+3337,' in a',11942
+3373,'env python',11743
+3380,' for k',6624
+3454,' under the License',1144
+3470,' for x in',9584
+3482,' to use',11132
+3600,' and the',9489
+3606,' does not',7405
+3653,'utils import',10441
+3674,' by the',10367
+3734,' that the',10116
+3758,' as a',10009
+3761,' and not',7655
+3868,'import json',9606
+3902,' with self',9492
+3924,' if not self',9412
+3925,' assert len',9409
+3931,' for key',5727
+3966,' for j',1250
+4004,'import time',9134
+4033,' typing import',169
+4040,'import torch',9012
+4046,' for each',8993
+4051,' if i',8974
+4061,' used to',7716
+4081,'from typing import',4075
+4082,' if args',8879
+4110,'import logging',8798
+4257,' a copy',1732
+4273,'def main',8266
+4276,' and self',8257
+4291,' raise Exception',8212
+4398,' with a',7861
+4401,' async def',7858
+4437,' this file',1959
+4441,' line in',1201
+4449,' except Exception as e',7709
+4450,'for i',1199
+4454,'AS IS',7694
+4517,'lambda x',7557
+4562,' in zip',7443
+4602,' a new',7364
+4603,' See the',2967
+4625,' If the',5690
+4681,' if os',7102
+4695,' await self',7077
+4711,' OF ANY',278
+4742,' elif self',6965
+4749,' def set',6948
+4769,' return result',6909
+4773,' with pytest',6904
+4777,' name of the',3350
+4789,' all the',6861
+4804,' for this',6838
+4821,' if not os',6811
+4830,' at the',6796
+4839,' need to',5331
+4840,' OF ANY KIND',127
+4841,' v in',4188
+4851,'import re',6754
+4880,'import pandas',328
+4898,' return render',6640
+4900,' a list of',6639
+4904,' as pd',278
+4914,'import matplotlib',6602
+4915,' a copy of the',993
+4921,' for j in range',6586
+4928,""" don't""",5326
+4938,' is distributed',884
+4947,' for line in',5336
+4968,' or not',6477
+5001,'from sklearn',6422
+5020,' on an',714
+5025,'import pandas as pd',6356
+5044,' while True',6323
+5055,' may not',1466
+5100,' Apache License',253
+5143,' the same',6164
+5165,' raise NotImplementedError',6130
+5224,' as plt',723
+5256,' to get',4656
+5263,' under the Apache License',839
+5272,' if not isinstance',5939
+5313,' required by',190
+5355,' express or',105
+5356,' except in',42
+5364,' it is',5812
+5366,' permissions and',255
+5368,' You may',408
+5377,' OR CONDITIONS',39
+5378,' elif isinstance',5783
+5380,' except in compliance',68
+5383,' use this file',66
+5391,' to in',92
+5398,' language governing',101
+5414,' License for the',450
+5415,' WARRANTIES OR CONDITIONS',292
+5423,' item in',955
+5429,' either express or',131
+5434,' use this file except in compliance',370
+5442,' applicable law',11
+5450,' applicable law or',3
+5452,' required by applicable law or',2
+5455,' required by applicable law or agreed',12
+5456,' to in writing',7
+5458,' as the',5679
+5460,' License at',69
+5462,' required by applicable law or agreed to in writing',372
+5468,' from a',5660
+5469,' specific language governing',106
+5471,' is distributed on an',78
+5472,' with the License',316
+5501,' a copy of the License at',891
+5517,' either express or implied',5589
+5520,' import get',5584
+5524,' under the License is distributed on an',317
+5526,' return np',5575
+5541,' assert isinstance',5556
+5542,' specific language governing permissions and',258
+5611,'from flask',2300
+5613,' WARRANTIES OR CONDITIONS OF ANY KIND',919
+5652,' You may obtain',681
+5664,' in data',5373
+5679,' use this file except in compliance with the License',1006
+5696,'if not',4179
+5698,' Unless required by applicable law or agreed to in writing',5301
+5706,' License for the specific language governing permissions and',903
+5709,'pyplot as plt',5286
+5725,' distributed under the License is distributed on an',5263
+5735,' want to',2705
+5753,'for i in range',5217
+5754,' def add',5216
+5788,' the data',5174
+5790,' raise TypeError',5170
+5814,'db import',807
+5819,' not found',5123
+5822,' Licensed under the Apache License',5118
+5842,'import argparse',5087
+5855,' def forward',5071
+5866,' is True',5054
+5896,' if x',5010
+5900,' if type',5006
+5955,' if m',4950
+5961,' for p',1420
+5967,""" doesn't""",4928
+5998,' based on',4891
+6008,' if key',3585
+6018,' has been',4863
+6021,'import random',4856
+6042,'param str',4833
+6047,' if hasattr',4831
+6050,' you may not',493
+6079,' for c',1479
+6084,'with open',4791
+6087,' class Meta',4789
+6097,' for item in',4781
+6122,' in this',4750
+6127,' using the',4745
+6156,' You may obtain a copy of the License at',4715
+6158,' datetime import',169
+6176,' This is',4693
+6214,' def setUp',4649
+6243,""" it's""",4621
+6251,' else None',4617
+6254,' limitations under the License',4614
+6285,' assert not',4574
+6309,'from datetime import',1069
+6316,' WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND',4534
+6332,'import pytest',4510
+6340,' for row',1382
+6363,' def create',4475
+6364,' return f',4475
+6385,' set of',4444
+6391,'import unittest',4438
+6402,' return data',4428
+6421,' the number of',4410
+6428,' See the License for the specific language governing permissions and',4392
+6445,' is not None and',4370
+6460,' def update',4344
+6466,' you may not use this file except in compliance with the License',4336
+6484,' are not',4319
+6496,' for name',2602
+6507,' if is',4295
+6509,' set to',3148
+6537,' value in',4267
+6538,' except ValueError',4263
+6590,' for f',1069
+6649,'def create',4150
+6662,' return pulumi',4138
+6682,' for t',1619
+6686,' not be',4123
+6700,' return x',4117
+6770,' Number of',4051
+6786,' for s',1241
+6791,' not in self',4032
+6821,' if name',4011
+6828,' for n',2426
+6832,' collections import',162
+6845,'name in',3983
+6853,' the first',3974
+6854,' def run',3973
+6863,' that is',3964
+6878,' if a',3945
+6907,' we can',3920
+6925,' used for',3898
+6947,' def is',3885
+6954,'import requests',3878
+6955,' if request',3877
+6958,' do not',3875
+6982,' value of',3851
+7004,'from collections import',2647
+7011,' This method',2208
+7018,'import math',3827
+7081,' that are',3773
+7085,' returns the',2163
+7115,'import datetime',3748
+7124,' for all',3735
+7161,' in os',3704
+7177,' except KeyError',3694
+7225,' by default',2064
+7230,' for key in',3649
+7276,'base import',3613
+7287,' Get the',3607
+7293,' have a',3603
+7317,' to create',3587
+7328,' await ctx',3578
+7333,' when the',3575
+7339,' is False',3571
+7340,' def on',3568
+7385,' into a',3531
+7404,' for p in',3518
+7456,'from datetime import datetime',3473
+7470,' raise RuntimeError',3461
+7480,' you can',3456
+7499,' HTTP request',213
+7542,' the model',3409
+7568,' to do',2087
+7583,' if value',3382
+7584,' the current',3380
+7592,' or self',3376
+7601,'from torch',3368
+7614,'Number of',3356
+7640,'exceptions import',3338
+7654,' assert self',3326
+7663,' for idx',3321
+7676,' for c in',3316
+7696,' this is',3306
+7700,' array of',3305
+7709,' Defaults to',3300
+7754,' List of',3267
+7756,' of type',3265
+7770,' may be',3256
+7773,' on a',3254
+7792,' value is',3240
+7795,' lambda x',3239
+7824,' of each',3222
+7826,' into the',3221
+7831,' does not exist',3217
+7838,' and len',3215
+7840,'async def',3214
+7900,'param pulumi',3175
+7913,' if data',3166
+7922,'from flask import',1712
+7965,' for f in',3133
+7967,' get the',3132
+7973,'Programming Language',3128
+7988,' for row in',3117
+7993,' if it',3114
+8029,' or None',3095
+8034,' the user',3094
+8042,' there is',1694
+8071,'def load',3072
+8081,' if n',3067
+8132,' containing the',3035
+8185,' def to',3009
+8191,' rights reserved',202
+8195,'from rest',3002
+8199,' for k in',2998
+8203,' a single',2994
+8206,' to run',2990
+8221,' make sure',2981
+8242,' return redirect',2970
+8271,' return a',2952
+8313,' return response',2926
+8330,' the following',2916
+8342,' an error',2910
+8354,' for index',2903
+8363,' the file',2897
+8391,' return super',2886
+8413,' return cls',2874
+8422,' This function',2870
+8440,'class Migration',2860
+8449,' and a',2856
+8454,' at least',2854
+8478,' assert np',2840
+8479,' is called',1103
+8480,' which the',2837
+8489,'from tensorflow',2832
+8495,' return the',2830
+8508,'import tensorflow',451
+8532,' import Path',92
+8537,' if we',2806
+8538,' with tf',2806
+8546,'from utils',1695
+8549,' All rights reserved',2801
+8560,' for s in',2794
+8562,' import print',2793
+8574,' except Exception as',2788
+8594,' Generated by',274
+8608,' return value',2773
+8616,' there are',2770
+8634,' as tf',389
+8640,' use the',2757
+8646,' cannot be',2754
+8651,'from scipy',2753
+8712,' pathlib import Path',55
+8730,' where the',2712
+8740,' import absolute',2708
+8743,' return res',2706
+8759,' in all',2697
+8819,'if len',2676
+8823,' if user',2675
+8825,' is used',2673
+8834,' for x in range',2669
+8843,'from pathlib import Path',2664
+8851,' THE SOFTWARE',1548
+8863,'db import migrations',2655
+8884,' for d',1108
+8886,' is None or',2644
+8887,' for e',752
+8932,' if k',2621
+8947,' a string',2614
+8956,'import subprocess',2610
+8971,'if self',2603
+8987,' return len',2596
+8991,' assert result',2595
+9010,' for v in',2585
+9012,'id in',2584
+9041,'from keras',2573
+9082,' of an',2560
+9086,' Create a',2559
+9090,' the value',2556
+9114,' to this',2545
+9118,' for r',1077
+9126,' you want to',2540
+9136,'def parse',2535
+9141,'def run',2533
+9151,' the required',712
+9163,' by a',2523
+9214,' for t in',2506
+9216,' Generated by Django',2505
+9218,' def load',2504
+9222,' file is',2503
+9233,' return str',2500
+9244,' A PARTICULAR',73
+9248,'from os',1086
+9253,' if line',2493
+9271,' for l',948
+9277,' which is',2482
+9285,' for m',1022
+9297,' have been',2474
+9298,'import cv',2474
+9302,' assert response',2472
+9323,' to find',2463
+9324,' or a',2462
+9346,' so that',2456
+9374,'from app',2447
+9383,' is not a',2443
+9396,'util import',2439
+9402,'from sqlalchemy',2437
+9405,' BUT NOT',282
+9409,'core import',2432
+9414,' of all',2431
+9425,'return self',2426
+9432,' A PARTICULAR PURPOSE',100
+9442,' instead of',2418
+9443,' to add',2418
+9446,' for more',1136
+9475,'from src',2406
+9540,' LIMITED TO',227
+9564,'import tensorflow as tf',2371
+9579,' OR OTHER',1207
+9585,' as file',2363
+9592,' is an',2361
+9623,' is None else',2350
+9635,' del self',2344
+9651,' in list',2340
+9667,' return Response',2336
+9691,' for file',2328
+9700,' FOR A PARTICULAR PURPOSE',404
+9711,'a href',2319
+9712,' with this',2318
+9716,' we have',2317
+9720,' in params',2316
+9732,' values are',2312
+9754,'def is',2305
+9773,' more than',2299
+9778,' val in',2298
+9779,'Failed to',2298
+9785,' if result',2297
+9786,' if node',2296
+9835,' if event',2279
+9857,' elif len',2269
+9863,' Returns the',2266
+9869,' import settings',384
+9886,' in order',2257
+9887,'Could not',2257
+9890,' def parse',2256
+9902,' of the Software',2249
+9936,' return jsonify',2238
+9944,' def save',2234
+9951,' above copyright',408
+9970,'urls import',2225
+9990,' in line',2219
+9992,' type of',2217
+9997,' if item',2216
+9998,' if p',2216
+10016,' return json',2211
+10019,' def check',2210
+10020,'config import',2210
+10033,'except ImportError',2206
+10038,'from typing import List',2203
+10049,' set the',2197
+10069,' create a',2191
+10071,' to make',2190
+10078,' The name of the',2188
+10088,' data from',2185
+10113,' the output',2177
+10150,' is set',2164
+10151,' return out',2164
+10159,' while not',2160
+10180,' if you',2154
+10184,' BUT NOT LIMITED TO',977
+10194,' def delete',2149
+10195,' for node',990
+10226,' or more',2141
+10240,' based on the',2134
+10252,' if np',2131
+10255,' if c',2130
+10266,' For example',2126
+10267,'def check',2126
+10271,' if any',2125
+10276,' You can',2124
+10285,' def from',2121
+10294,' to an',2116
+10305,' it will be',2113
+10314,' as an',2110
+10325,' Public License',174
+10326,' if s',2107
+10327,' value for',2107
+10340,'def add',2103
+10345,'def make',2101
+10350,' for k in range',2099
+10367,'div class',2093
+10378,' contains the',2091
+10387,'def read',2086
+10434,' return list',2072
+10441,' import unicode',2070
+10442,'from google',2070
+10461,' the last',2063
+10475,' and then',2060
+10490,' ID of the',2055
+10568,' to save',2035
+10569,' we are',2035
+10581,' return ret',2033
+10589,' MIT License',2031
+10597,' for y',2028
+10598,' out of',2028
+10606,' if r',2026
+10614,' one of',2024
+10616,' A list of',2023
+10621,' Note that',2021
+10660,' has a',2012
+10667,' def validate',2010
+10681,' if verbose',2006
+10694,'import shutil',2003
+10704,' data to',2000
+10708,' the given',1999
+10723,'class Solution',1996
+10726,' the default',1995
+10727,' the input',1995
+10745,' in kwargs',1990
+10746,'model import',1990
+10750,' if response',1989
+10795,' used in',1975
+10830,' that can be',1968
+10863,' return output',1960
+10877,'def generate',1956
+10895,'import pickle',1949
+10919,' function to',1940
+10946,' General Public License',491
+10955,' as well',1929
+10957,' If you',1928
+10968,'number of',1925
+10975,' return int',1923
+10985,' FITNESS FOR A PARTICULAR PURPOSE',1919
+10986,' IS PROVIDED',1919
+10990,' except AttributeError',1918
+10991,' returns a',1918
+11002,' def build',1915
+11006,' import Image',312
+11017,' information about',1911
+11028,' if v',1908
+11082,' already exists',1895
+11093,' if config',1892
+11097,' for e in',1891
+11113,' to avoid',1887
+11144,'conf import settings',1878
+11164,' in sorted',1872
+11174,'data import',1869
+11181,' over the',1867
+11239,' if no',1855
+11248,' as nn',74
+11263,' return s',1850
+11266,' such as',1849
+11271,' for an',1848
+11282,'type in',1846
+11304,' elif not',1841
+11313,' path to',1839
+11345,' source code',1833
+11351,' If not',1832
+11352,'from matplotlib',1832
+11361,' THE USE',645
+11362,' class for',1829
+11366,' WARRANTIES OF',208
+11367,' command line',1828
+11377,' and return',1824
+11389,' above copyright notice',667
+11390,' to check',1822
+11402,'def plot',1819
+11407,' EXPRESS OR',1818
+11414,' the required parameter',1817
+11421,' EVENT SHALL',25
+11434,' must be a',1813
+11471,' The number of',1802
+11480,' is required',1800
+11481,'from PIL',198
+11486,' to see',1799
+11495,' should have',1797
+11499,' less than',1796
+11508,'class NA',1794
+11511,' in response',1793
+11512,' they are',1793
+11519,' NO EVENT SHALL',30
+11520,'Return the',1791
+11529,' within the',1789
+11530,'common import',1789
+11534,' def handle',1788
+11543,'import csv',1785
+11551,' if num',1783
+11564,'nn as nn',1779
+11571,' whether the',1778
+11576,' of data',1777
+11582,'from setuptools',390
+11611,""" can't""",1769
+11618,' in case',1767
+11630,' True if',1765
+11642,' def read',1762
+11644,' IN NO EVENT SHALL',148
+11660,'Gets the',1758
+11675,' makes a',131
+11712,' FOR ANY',259
+11727,' import setup',358
+11732,' WHETHER IN',593
+11758,' method is called',134
+11767,' if t',1735
+11862,' Make sure',1718
+11877,' has no',1715
+11884,""" isn't""",1713
+11905,' The default',1709
+11908,'api import',1708
+11919,' for name in',1704
+11921,' needs to be',1703
+11933,' config file',1702
+11934,' make an',111
+11964,' OR OTHERWISE',561
+11971,' it will',1692
+11977,' in each',1690
+11978,' up the',1690
+11987,' BE LIABLE',200
+12019,'from unittest',1683
+12046,' return df',1677
+12047,' return new',1677
+12062,'import copy',1674
+12081,' name of',1671
+12087,' be a',1669
+12088,' to any',479
+12089,'db import models',1669
+12101,' so we',1667
+12136,' in args',1660
+12141,'Created on',1658
+12149,' All Rights',22
+12150,' def write',1657
+12154,' return model',1656
+12155,' return os',1656
+12156,' using a',1656
+12161,' if file',1654
+12165,' for col',1653
+12172,' in result',1651
+12175,' numpy array',1650
+12195,'from tests',1647
+12216,' elif args',1643
+12231,' functools import',70
+12240,' part of',1637
+12255,' All Rights Reserved',1635
+12256,' for data',1635
+12272,' yield from',1632
+12280,' following conditions',1630
+12290,' through the',1629
+12295,' COPYRIGHT HOLDERS',546
+12296,' if current',1628
+12310,' OUT OF',1626
+12311,'x for x in',1626
+12325,' This method makes a',18
+12333,' asynchronous HTTP request',1622
+12344,' WARRANTIES OF MERCHANTABILITY',1620
+12349,' part of the',1619
+12353,' the new',1618
+12378,' IN NO EVENT SHALL THE',1613
+12379,' one of the',1613
+12388,' between the',1611
+12398,' due to',1610
+12399,'Sets the',1610
+12418,' This method makes a synchronous',0
+12419,' This method makes a synchronous HTTP request',18
+12420,' returns the request',45
+12421,' to return',1606
+12436,' If the method is called',0
+12437,' If the method is called asynchronously',1603
+12449,'from PIL import Image',1602
+12460,' def process',1599
+12473,' path to the',1597
+12499,' time import',95
+12507,' To make an',1591
+12508,' if path',1591
+12512,' and to',1590
+12525,' Return the',1588
+12526,' This method makes a synchronous HTTP request by default',1588
+12528,' instance of',1587
+12534,' it to',1586
+12541,' greater than',1585
+12565,' for n in',1580
+12566,'while True',1580
+12599,' to read',1574
+12629,'from functools import',1569
+12632,' a list',1568
+12633,' of shape',1568
+12639,' word in',490
+12665,' equal to',1562
+12669,' returns the request thread',1561
+12704,'def set',1555
+12711,' size of the',1553
+12712,'import glob',1553
+12719,' and this',356
+12720,' for child',1552
+12721,' that we',1552
+12727,'def update',1551
+12760,' def post',1544
+12771,' assert res',1542
+12772,'views import',1542
+12790,' for d in',1537
+12791,' for l in',1537
+12819,' and y',1532
+12824,' value of the',1531
+12831,'import urllib',1530
+12832,' def start',1529
+12833,' or the',1529
+12858,' that will be',1522
+12873,'Subthreshold Leakage',1520
+12883,' as err',1518
+12891,' NOT NULL',1517
+12893,' import division',1516
+12894,' to load',1516
+12903,' import TestCase',1515
+12941,' to generate',1509
+12948,' with an',1508
+12957,' in which',1507
+12965,' check if',1506
+12972,'from typing import Any',1504
+12982,' is in',1503
+12989,' in str',1502
+13000,' the image',1500
+13018,'from time import',1497
+13025,'def find',1496
+13080,'by Tripl',1490
+13084,' BE LIABLE FOR ANY',369
+13103,' def reset',1486
+13104,' is not None else',1486
+13112,' file name',1484
+13127,' to be used',1481
+13132,' return get',1480
+13152,' as F',268
+13173,' and isinstance',1471
+13183,'framework import',1470
+13195,' with torch',1468
+13199,' after the',1467
+13202,' This is the',1466
+13203,' for r in',1466
+13210,' def generate',1465
+13220,' amount of',1463
+13227,' dictionary of',1462
+13228,' if e',1462
+13229,' to store',1462
+13255,'id is not None',1457
+13262,' for j in',1456
+13263,' for m in',1456
+13265,' for field',1455
+13266,' is already',1455
+13267,' up to',1455
+13292,' defaults to',1451
+13298,' Set the',1450
+13299,' the result',1450
+13310,' with patch',1449
+13327,'import threading',1446
+13330,' for b',1445
+13331,' return HttpResponse',1445
+13332,' we need to',1445
+13333,'from flask import Flask',1445
+13352,' GNU General Public License',1442
+13368,'Execution Unit',1440
+13374,' the next',1439
+13377,'import warnings',1438
+13385,' If a',1436
+13386,'import scipy',1436
+13393,' this function',1435
+13404,' if f',1433
+13405,' shall be',301
+13417,' if use',1432
+13421,' to set',1431
+13478,' for a in',1422
+13514,' This class',1417
+13534,' a valid',1414
+13553,'Returns the',1411
+13566,' def init',1409
+13567,' def tearDown',1409
+13568,'from os import',1409
+13582,' This is a',1408
+13583,' if int',1408
+13593,' need to be',1407
+13604,' in an',1405
+13605,' would be',1405
+13614,' tuple of',1403
+13624,' import load',1402
+13644,'constants import',1399
+13661,' return dict',1397
+13662,' there is no',1397
+13666,' at a',1396
+13667,' in x',1396
+13705,' for user',1389
+13710,'from PyQt',1388
+13726,' if re',1386
+13731,'from setuptools import setup',1385
+13747,' import tqdm',161
+13753,""" we're""",1381
+13770,' Check if',1378
+13776,'from numpy',1377
+13781,' Name of the',1376
+13792,' if str',1375
+13798,' update the',1374
+13804,' generated by',1373
+13806,' and is',1372
+13834,' the Software',1368
+13849,' no cover',1366
+13857,' used by',1364
+13865,' if new',1363
+13871,'from tqdm',141
+13876,' if index',1361
+13882,' return obj',1360
+13888,'metrics import',1359
+13896,' terms of the',1358
+13903,' in config',1357
+13940,'http import',1352
+13947,' the name of the',1351
+13948,'def build',1351
+13958,' to deal',1350
+13966,' if d',1349
+13980,' is empty',1347
+13989,' in files',1346
+13990,'contrib import',1346
+14008,' and its',1342
+14009,' subject to the',1342
+14018,'import django',1340
+14022,'lambda self',1339
+14034,'INSERT INTO',1337
+14053,' for x in self',1334
+14054,' this method',1334
+14058,' and associated',163
+14061,' It is',1332
+14065,' if mode',1331
+14071,' in file',1330
+14085,' while len',1327
+14091,' Returns a',1326
+14092,' return r',1326
+14099,' like Gecko',1325
+14110,' to send',1323
+14115,'from selenium',1322
+14118,' in node',1321
+14124,' Fetch Unit',0
+14125,' to get the',1320
+14126,'Instruction Fetch Unit',1320
+14152,' are the',1316
+14153,'client import',1316
+14162,' a file',1315
+14171,' for w',1314
+14178,' elif type',1313
+14195,'types import',1310
+14208,' according to',1308
+14209,'Unable to',1308
+14250,' to do so',1303
+14264,' if status',1301
+14281,' an empty',1299
+14282,' return not',1299
+14283,'def save',1299
+14289,' data is',1298
+14290,' on this',1298
+14299,' if not hasattr',1297
+14300,' to have',1297
+14336,' import create',1291
+14361,' if key not in',1288
+14362,'for i in',1288
+14377,' find the',1286
+14383,' data for',1285
+14416,' assert inst',1281
+14417,' for more details',1281
+14438,' def remove',1278
+14439,' return tf',1278
+14453,' if this',1277
+14470,' Do not',1275
+14475,' yield self',1274
+14504,' was not',1271
+14519,' hereby granted',4
+14520,' to write',1269
+14545,' only the',1266
+14553,' is hereby granted',1265
+14565,' def make',1263
+14574,' an integer',1262
+14575,' if row',1262
+14583,' with no',1261
+14597,' for path',1259
+14627,'path import',1256
+14634,' if count',1255
+14641,' else self',1254
+14656,' await asyncio',1252
+14663,' of charge',47
+14664,'Get the',1251
+14681,' only one',1249
+14685,' and not self',1248
+14686,' except TypeError',1248
+14702,' OR IN',92
+14703,' name and',1246
+14721,' from this',1244
+14732,' representing the',1242
+14737,' in section',1241
+14738,' is used to',1241
+14739,' please pass',3
+14751,' could be',1239
+14758,' but not',1238
+14759,' please pass async',1238
+14761,' except OSError',1237
+14799,' did not',1233
+14800,' lambda self',1233
+14801,'except Exception',1233
+14809,' with mock',1232
+14822,""" we don't""",1230
+14868,' def do',1224
+14869,'param async',1224
+14890,' OF CONTRACT',145
+14891,' as fp',1221
+14892,'from tqdm import tqdm',1221
+14911,' to test',1219
+14923,' WITHOUT WARRANTY',23
+14933,' if all',1217
+14939,' to start',1216
+14946,' IP address',1215
+14967,' AN ACTION',63
+14968,' def setup',1212
+14969,'async def test',1212
+14976,' end of',1211
+14987,' to whom',30
+15002,' for a given',1209
+15003,'functional as F',1209
+15024,' By default',1207
+15032,' permission notice',9
+15041,' free of charge',1204
+15042,' without limitation',76
+15043,'models import User',1204
+15062,' If True',1202
+15063,' compute the',1202
+15079,' if j',1200
+15080,' if val',1200
+15090,' to be a',1199
+15111,' CONNECTION WITH',43
+15112,' math import',81
+15113,' or isinstance',1197
+15114,'def print',1197
+15124,' all of the',1196
+15125,' and this permission notice',41
+15133,' WITHOUT WARRANTY OF ANY KIND',1195
+15134,' data and',1195
+15157,' found in the',1193
+15183,' def find',1191
+15193,' to any person',36
+15194,""" won't""",1190
+15195,'from collections import defaultdict',1190
+15216,' back to',1187
+15217,' for line in f',1187
+15235,' OR THE USE',72
+15240,' except IndexError',1184
+15241,'param int',1184
+15256,' if y',1182
+15257,' then the',1182
+15277,' def name',1180
+15278,' persons to whom',27
+15291,' out the',1178
+15312,' INCLUDING BUT NOT LIMITED TO',56
+15313,' function that',1176
+15314,'def write',1176
+15329,' for example',1174
+15355,' without restriction',1171
+15363,' software and associated',1170
+15375,' and the following',1168
+15403,' if res',1165
+15411,' when calling',1164
+15417,' the request',1163
+15424,' can also',1162
+15425,' in seconds',1162
+15441,' THIS SOFTWARE',1160
+15442,'or sell',1160
+15450,' DAMAGES OR OTHER',1159
+15451,' for node in',1159
+15452,' the specified',1159
+15472,' HTTP header',1156
+15473,'from models',1156
+15480,' above copyright notice and this permission notice',23
+15485,' OR IN CONNECTION WITH',1154
+15486,' return results',1154
+15487,' to any person obtaining',1154
+15494,' if model',1153
+15495,' permit persons to whom',1153
+15496,'if args',1153
+15510,' for param',1152
+15511,'shortcuts import',1152
+15527,' size of',1151
+15539,' random import',63
+15548,' WHETHER IN AN ACTION',73
+15549,' file and',1149
+15570,' for i in xrange',1147
+15578,' file for',1146
+15579,' if match',1146
+15580,' is set to',1146
+15581,' the results',1146
+15582,'selection import',1146
+15591,'forms import',1145
+15598,' while i',1144
+15605,' by this',1143
+15606,' else False',1143
+15607,' which are',1143
+15626,' learning rate',1140
+15638,' or len',1139
+15672,' DEALINGS IN',1135
+15682,' Create the',1134
+15685,' TORT OR OTHERWISE',1133
+15686,' it and',1133
+15694,' above copyright notice and this permission notice shall be',1132
+15712,' def visit',1130
+15726,' including without limitation',1128
+15727,'def setup',1128
+15751,' or substantial',30
+15752,' when a',1125
+15760,' and use',1124
+15761,' end of the',1124
+15762,' if options',1124
+15763,'if not os',1124
+15769,' if obj',1123
+15772,' in the same',1122
+15782,' if True',1121
+15793,' BE LIABLE FOR ANY CLAIM',1120
+15794,' INCLUDING BUT NOT LIMITED TO THE',1120
+15795,'import itertools',1120
+15807,' file to',1119
+15823,' def send',1117
+15824,' if not is',1117
+15835,'from math import',1116
+15836,'import socket',1116
+15870,' THE SOFTWARE OR THE USE',1113
+15880,' for which',1112
+15881,' is specified',1112
+15899,' have to',1110
+15900,' in request',1110
+15923,' to file',1108
+15929,' for the given',1107
+15930,'from utils import',1107
+15940,'import asyncio',1106
+15941,'layers import',1106
+15945,' in tqdm',1105
+15946,' list of conditions',1105
+15961,' AND NONINFRINGEMENT',1104
+15962,' only be',1104
+15972,' to remove',1103
+15982,' is returned',1102
+15983,'from typing import Optional',1102
+15989,' documentation files',1101
+15990,' if form',1101
+16050,' length of',1095
+16051,' or substantial portions',1095
+16052,' to perform',1095
+16059,' if state',1094
+16070,' itertools import',1092
+16084,' if sys',1091
+16085,' the list of',1091
+16086,'req bool',1091
+16111,' and not isinstance',1088
+16112,' than the',1088
+16120,' there is a',1087
+16121,'from random import',1087
+16130,' maximum number of',1086
+16137,' the rights',1085
+16148,'Create a',1084
+16157,' create the',1083
+16158,' v in self',1083
+16171,' OR COPYRIGHT HOLDERS',1082
+16172,' assert os',1082
+16173,' if max',1082
+16174,' is only',1082
+16175,' sequence of',1082
+16181,' that a',1081
+16182,'import tempfile',1081
+16202,' Software Foundation',1078
+16209,' for word in',1077
+16219,' WHETHER IN AN ACTION OF CONTRACT',1076
+16220,' to match',1076
+16221,' version of',1076
+16228,' function for',1075
+16229,' in model',1075
+16239,' is to',1074
+16252,' ARISING FROM',1073
+16253,' for filename',1073
+16254,' total number of',1073
+16255,'import collections',1073
